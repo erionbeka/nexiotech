@@ -41,7 +41,8 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="filter"){state.filter=id;state.industry=null;state.mode=null;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
  if(action==="industry"){state.industry=state.industry===id?null:id;state.filter="all";state.mode=null;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
  if(action==="reset-search"){state.industry=null;state.filter="all";state.mode=null;state.query="";render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
- if(action==="offers"||action==="new-arrivals"){state.mode=action==="offers"?"offers":"new";state.industry=null;state.filter="all";render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}\n if(action==="add")addToCart(id);
+ if(action==="offers"||action==="new-arrivals"){state.mode=action==="offers"?"offers":"new";state.industry=null;state.filter="all";render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
+ if(action==="add")addToCart(id);
  if(action==="save"){state.saved=state.saved.includes(id)?state.saved.filter(x=>x!==id):[...state.saved,id];persist();render()}
  if(action==="details")openModal("details",id);
  if(["cart","wishlist"].includes(action))openModal(action);
