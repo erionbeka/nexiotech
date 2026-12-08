@@ -309,4 +309,4 @@ body{background:var(--paper);color:var(--ink);font-family:var(--body);-webkit-fo
   12.5%{opacity:0;transform:translate3d(-22px,-10px,-70px) rotateY(16deg) scale(.88)}
   100%{opacity:0}
 }
-@media(prefers-reduced-motion:reduce){.showcase-product{animation-duration:.01ms;animation-iteration-count:1}}
+@media(prefers-reduced-motion:reduce){.showcase-product{animation:none!important;opacity:0!important;transform:none!important}.showcase-product-1{opacity:1!important}}
