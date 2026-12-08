@@ -392,3 +392,156 @@ body{background:var(--paper);color:var(--ink);font-family:var(--body);-webkit-fo
  .category-photo{height:82px}
 }
 @media(prefers-reduced-motion:reduce){.category-photo img,.product-image img{transition:none}}
+
+
+/* Storefront refinement: clearer type, calmer spacing and a fuller product wall. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+:root {
+  --nexio-ink: #17191d;
+  --nexio-muted: #626873;
+  --nexio-line: #e8e9eb;
+}
+html { scroll-behavior: smooth; }
+body, button, input { font-family: "DM Sans", Arial, sans-serif; }
+body { font-size: 15px; line-height: 1.6; color: var(--nexio-ink); }
+.container { width: min(1320px, calc(100% - 64px)); }
+.announcement-inner { min-height: 38px; font-size: 12px; }
+.site-header { box-shadow: 0 5px 24px #17191d08; }
+.header-main { min-height: 82px; gap: 34px; }
+.brand-lockup { font-size: 25px; letter-spacing: -.8px; }
+.search-box { height: 48px; }
+.search-box input { font-size: 14px; padding: 0 17px; }
+.search-box button { width: 52px; font-size: 22px; }
+.header-actions { gap: 23px; }
+.header-action small { font-size: 11px; }
+.main-nav .nav-inner { min-height: 48px; gap: 34px; }
+.main-nav a { font-size: 13px; font-weight: 700; }
+.shop-hero { margin-top: 28px; margin-bottom: 30px; min-height: 370px; }
+.shop-hero-copy { max-width: 590px; padding: 52px 0 54px 5%; }
+.shop-hero-copy .eyebrow, .eyebrow { font-size: 11px; letter-spacing: 2px; }
+.shop-hero-copy h1 { font-size: clamp(38px, 4.3vw, 58px); line-height: 1.08; letter-spacing: -2.1px; }
+.shop-hero-copy p { font-size: 17px; line-height: 1.7; max-width: 480px; }
+.button { font-size: 13px; min-height: 46px; padding: 13px 20px; }
+.benefit-strip { margin-top: 24px; margin-bottom: 38px; padding: 19px 0; }
+.benefit { padding: 15px 20px; gap: 13px; }
+.benefit strong { font-size: 13px; }
+.benefit small { font-size: 11px; line-height: 1.5; }
+.benefit-icon { font-size: 19px; }
+.section-block { padding-top: 62px; padding-bottom: 18px; }
+.shop-section { padding-top: 52px; padding-bottom: 18px; }
+.section-heading, .shop-section-heading { margin-bottom: 25px; }
+.section-heading h2, .shop-section-heading h2 { font: 800 clamp(27px, 3vw, 36px)/1.18 Manrope, sans-serif; letter-spacing: -1.1px; margin: 8px 0 9px; }
+.section-heading p { font-size: 15px; line-height: 1.65; color: var(--nexio-muted); }
+.section-kicker { font-size: 11px; letter-spacing: 1.8px; font-weight: 800; }
+.text-link { font-size: 13px; font-weight: 700; }
+.category-image-grid { grid-template-columns: repeat(7, minmax(0,1fr)); gap: 15px; }
+.category-image-tile { padding: 0; border-radius: 8px; overflow: hidden; min-height: 0; background: #fff; border: 1px solid var(--nexio-line); }
+.category-photo { height: 118px; background: #f5f6f7; display: grid; place-items: center; overflow: hidden; }
+.category-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.category-image-tile:hover .category-photo img { transform: scale(1.06); }
+.category-tile-label { min-height: 55px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.category-tile-label strong { font-size: 13px; line-height: 1.35; text-align: left; }
+.category-tile-label span { font-size: 16px; color: var(--orange); }
+.product-grid { gap: 18px; }
+.product-rail { grid-template-columns: repeat(4, minmax(0,1fr)); row-gap: 20px; }
+.product-card { border-radius: 8px; overflow: hidden; box-shadow: 0 3px 14px #11111106; }
+.product-card:hover { box-shadow: 0 16px 34px #11111112; }
+.product-image { height: 230px; padding: 18px; background: #f7f8f9; }
+.product-image img { transition: transform .35s ease; }
+.product-card:hover .product-image img { transform: scale(1.045); }
+.product-label { top: 13px; left: 13px; border-radius: 3px; padding: 5px 8px; font-size: 10px; }
+.save-button { top: 12px; right: 12px; width: 36px; height: 36px; font-size: 21px; box-shadow: 0 2px 9px #0000000b; }
+.product-info { padding: 17px; }
+.product-brand { font-size: 10px; letter-spacing: 1.25px; font-weight: 700; }
+.product-info h3 { font-size: 15px; line-height: 1.45; min-height: 44px; margin: 8px 0 11px; font-weight: 600; }
+.product-price { font-size: 19px; }
+.product-price del { font-size: 12px; }
+.availability { font-size: 11px; margin: 9px 0 12px; }
+.product-actions { gap: 9px; }
+.product-actions .button { min-height: 40px; }
+.button-small { font-size: 11px; padding: 10px 12px; }
+.filter-row { gap: 9px; margin-bottom: 24px; }
+.filter-chip { font-size: 12px; padding: 10px 15px; border-radius: 30px; }
+.result-count { font-size: 12px; font-weight: 700; }
+.catalogue-note { font-size: 12px; line-height: 1.65; }
+.business-banner { margin-top: 78px; min-height: 280px; border-radius: 10px; }
+.business-banner h2 { font-size: 36px; }
+.business-banner p { font-size: 15px; line-height: 1.7; }
+.industry-card { padding: 22px; }
+.industry-copy strong { font-size: 15px; }
+.industry-copy small { font-size: 12px; line-height: 1.6; }
+.why-grid article { padding: 30px; }
+.why-grid h3 { font-size: 18px; }
+.why-grid p { font-size: 13px; line-height: 1.7; }
+.newsletter { padding: 42px 0; }
+.newsletter h2 { font-size: 26px; }
+.site-footer { padding-top: 48px; }
+.footer-grid { gap: 42px; }
+.footer-grid p, .footer-grid a:not(.brand-lockup) { font-size: 12px; line-height: 2; }
+.footer-grid h3 { font-size: 12px; }
+.footer-bottom { font-size: 11px; padding-top: 17px; }
+.modal-panel { padding: 34px; border-radius: 10px; }
+.modal-panel h2 { font-size: 26px; }
+.modal-panel>p { font-size: 14px; }
+.modal-item-info strong { font-size: 13px; }
+.modal-item-info small, .remove-button { font-size: 12px; }
+.quantity { font-size: 13px; }
+.toast { font-size: 13px; padding: 14px 20px; }
+@media (max-width: 1100px) {
+  .container { width: min(100% - 44px, 1320px); }
+  .category-image-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .product-grid, .product-rail { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .product-image { height: 205px; }
+}
+@media (max-width: 680px) {
+  .container, .header-main { width: calc(100% - 30px); }
+  .announcement-inner { min-height: 34px; font-size: 10px; }
+  .header-main { min-height: 70px; gap: 12px; }
+  .brand-lockup { font-size: 21px; }
+  .header-actions { gap: 11px; }
+  .search-box { height: 44px; }
+  .search-box input { font-size: 13px; }
+  .main-nav .nav-inner { gap: 22px; min-height: 43px; }
+  .main-nav a { font-size: 12px; }
+  .shop-hero { margin-top: 16px; margin-bottom: 18px; min-height: 300px; }
+  .shop-hero-copy { padding: 32px 0 34px 6%; }
+  .shop-hero-copy h1 { font-size: 36px; letter-spacing: -1.4px; }
+  .shop-hero-copy p { font-size: 14px; line-height: 1.6; }
+  .benefit-strip { margin: 18px 0 24px; padding: 12px 0; }
+  .benefit { padding: 12px 9px; gap: 8px; }
+  .benefit strong { font-size: 11px; }
+  .benefit small { font-size: 10px; }
+  .section-block { padding-top: 42px; }
+  .shop-section { padding-top: 38px; }
+  .section-heading, .shop-section-heading { margin-bottom: 18px; }
+  .section-heading h2, .shop-section-heading h2 { font-size: 25px; }
+  .section-heading p { font-size: 13px; }
+  .section-kicker { font-size: 10px; }
+  .category-image-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+  .category-photo { height: 92px; }
+  .category-tile-label { min-height: 48px; padding: 8px; }
+  .category-tile-label strong { font-size: 11px; }
+  .product-grid, .product-rail { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px; }
+  .product-image { height: 158px; padding: 11px; }
+  .product-info { padding: 11px; }
+  .product-brand { font-size: 9px; }
+  .product-info h3 { font-size: 12px; min-height: 39px; line-height: 1.4; }
+  .product-price { font-size: 16px; }
+  .product-price del { font-size: 10px; }
+  .availability { font-size: 10px; }
+  .product-actions { gap: 6px; }
+  .product-actions .button { min-height: 36px; font-size: 10px; padding: 8px; }
+  .filter-chip { font-size: 11px; padding: 8px 12px; }
+  .business-banner { margin-top: 48px; min-height: 230px; padding: 25px 20px; }
+  .business-banner h2 { font-size: 27px; }
+  .business-banner p { font-size: 13px; }
+  .industry-copy strong { font-size: 13px; }
+  .industry-copy small { font-size: 11px; }
+  .why-grid h3 { font-size: 16px; }
+  .why-grid p { font-size: 12px; }
+  .newsletter { padding: 30px 0; }
+  .newsletter h2 { font-size: 21px; }
+  .footer-grid { gap: 22px; }
+  .footer-grid p, .footer-grid a:not(.brand-lockup) { font-size: 11px; }
+}
