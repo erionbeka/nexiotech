@@ -19,7 +19,6 @@ function visibleProducts(){
  return products.filter(p=>(state.filter==="all"||p.category===state.filter)&&(!industry||industry.categories.includes(p.category))&&(!state.mode||(state.mode==="offers"?Boolean(p.oldPrice):Boolean(p.newArrival)))&&(!query||`${p.brand} ${p.sq} ${p.en} ${categories.find(c=>c.id===p.category)?.sq??""} ${categories.find(c=>c.id===p.category)?.en??""}`.toLowerCase().includes(query)||matchingIndustryCategories.includes(p.category)));
 }
 function render(){
- const previousScrollY=window.scrollY;
  document.documentElement.lang=state.lang;const shown=visibleProducts();
  app.innerHTML=`<div class="announcement"><div class="container announcement-inner"><span>↗ ${t("shipping")}</span><strong>${t("notice")}</strong><span class="announcement-right">Prishtinë · Kosovë</span></div></div>
  <header class="site-header"><div class="header-main"><a class="brand-lockup" href="#"><span class="brand-symbol">N</span><span>NEXIO<span class="brand-accent">TECH</span></span></a><form class="search-box" id="search-form" role="search"><input id="search-input" value="${safe(state.query)}" placeholder="${t("search")}" aria-label="${t("search")}"><button aria-label="Search">⌕</button></form><div class="header-actions"><button class="header-action" data-action="wishlist"><span>♡<i class="counter">${state.saved.length}</i></span><small>${t("saved")}</small></button><button class="header-action" data-action="cart"><span>▣<i class="counter">${state.cart.reduce((s,x)=>s+x.qty,0)}</i></span><small>${t("cart")}</small></button><div class="language-switch"><button data-action="language" data-lang="sq" class="${state.lang==="sq"?"active":""}">SQ</button><span>/</span><button data-action="language" data-lang="en" class="${state.lang==="en"?"active":""}">EN</button></div></div></div><nav class="main-nav"><div class="container nav-inner"><a href="#industries">${t("navSolutions")}</a><a href="#categories">${t("navCategories")}</a><a href="#products" data-action="new-arrivals">${t("navNew")}</a><a class="nav-highlight" href="#products" data-action="offers">${t("navOffers")}</a><a href="#business">${t("navBusiness")}</a><a href="#footer">${t("navContact")}</a></div></nav></header>
@@ -61,13 +60,14 @@ render();
 
 
 // Small interaction details that make the storefront feel responsive, not static.
+let sectionRevealObserver;
 const revealTargets = () => {
   const targets = app.querySelectorAll(
     ".benefit, .section-heading, .industry-card, .category-tile, .product-card, .business-banner, .why-grid article, .newsletter-inner"
   );
   if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   document.documentElement.classList.add("reveal-ready");
-  const observer = new IntersectionObserver((entries, activeObserver) => {
+  if (!sectionRevealObserver) sectionRevealObserver = new IntersectionObserver((entries, activeObserver) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
         entry.target.classList.add("is-visible");
@@ -78,7 +78,7 @@ const revealTargets = () => {
   targets.forEach((target, index) => {
     target.classList.add("reveal-item");
     target.style.transitionDelay = `${Math.min(index % 6, 5) * 55}ms`;
-    observer.observe(target);
+    if (!target.classList.contains("is-visible")) sectionRevealObserver.observe(target);
   });
 };
 const revealObserver = new MutationObserver(() => revealTargets());
