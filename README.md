@@ -1,25 +1,42 @@
 # Nexio Tech
 
-Albanian-first bilingual technology storefront concept for Kosovo.
+Albanian-first, English-second technology storefront concept for customers in Kosovo.
 
-## Run
-Open `index.html` directly in a modern browser. No build step, Shopify, or paid API is required for this frontend prototype.
+## Current foundation
 
-## Included
-- Albanian-first UI with English toggle
-- Search suggestions and product search
-- Category navigation and category filters
-- Product cards, quick view, wishlist and cart quantity controls
-- Kosovo-focused delivery messaging and EUR prices
-- Responsive layout and CSS 3D-inspired hero motion
+- Vite-powered frontend with modular catalogue, translations, application logic and styles.
+- Responsive storefront with category navigation, search, product cards and product details.
+- SQ / EN language switching.
+- Browser-persisted demo cart and wishlist.
+- Clear prototype messaging where ordering, stock and availability are not connected.
+- No customer accounts, payment collection or real order submission yet.
 
-## Important: prototype, not live commerce
-The catalogue and prices are sample content. Cart and wishlist are held in browser memory only. Account, newsletter, checkout, payment processing, stock, shipping, order management and customer data are not connected to a backend. Do not accept real orders or payments until those systems are implemented and tested.
+## Run locally
 
-## Next production steps
-1. Choose backend/database and product data model.
-2. Add admin product and inventory management.
-3. Implement customer authentication and persistent cart/wishlist.
-4. Add Kosovo delivery rules, shipping fees and order status.
-5. Integrate a supported payment provider or cash-on-delivery workflow.
-6. Add privacy policy, terms, returns and contact details.
+```bash
+npm install
+npm run dev
+```
+
+Create a production build with `npm run build`, then preview it with `npm run preview`.
+
+## Catalogue note
+
+Products, imagery, prices, discounts and availability are illustrative placeholders. Verify supplier data before presenting the store as live or accepting orders.
+
+## Next milestones
+
+1. Confirm business identity, contact details, delivery and return policies.
+2. Build a supplier-backed catalogue with verified specifications, variants, stock and prices.
+3. Add backend API, database, product administration and order management.
+4. Implement customer accounts and secure checkout/payment integrations.
+5. Add transactional email, delivery workflow, analytics, privacy and legal pages.
+6. Add automated functional, accessibility, responsive and visual regression coverage after core workflows exist.
+
+## Structure
+
+- `index.html` — application entry document
+- `src/main.js` — storefront rendering, state and interactions
+- `src/catalog.js` — category and product data
+- `src/copy.js` — Albanian and English interface copy
+- `src/styles.css` — responsive design system
