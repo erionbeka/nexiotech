@@ -38,7 +38,9 @@ function openModal(type,id=null){state.modal={type,id};render()}
 function addToCart(id){const item=state.cart.find(x=>x.id===id);item?item.qty++:state.cart.push({id,qty:1});persist();render();toast(t("added"))}
 function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="language"){state.lang=lang;render()}
- if(action==="filter"){state.filter=id;state.industry=null;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}\n if(action==="industry"){state.industry=state.industry===id?null:id;state.filter="all";render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}\n if(action==="reset-search"){state.industry=null;state.filter="all";state.query="";render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
+ if(action==="filter"){state.filter=id;state.industry=null;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
+ if(action==="industry"){state.industry=state.industry===id?null:id;state.filter="all";render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
+ if(action==="reset-search"){state.industry=null;state.filter="all";state.query="";render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
  if(action==="add")addToCart(id);
  if(action==="save"){state.saved=state.saved.includes(id)?state.saved.filter(x=>x!==id):[...state.saved,id];persist();render()}
  if(action==="details")openModal("details",id);
