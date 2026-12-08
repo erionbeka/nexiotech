@@ -1,6 +1,7 @@
 import { categories, products } from "./catalog.js";
 import { copy } from "./copy.js";
 import "./styles.css";
+import "./experience.css";
 
 const app = document.querySelector("#app");
 const state = { lang:"sq", filter:"all", query:"", cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null };
@@ -49,3 +50,52 @@ app.addEventListener("click",event=>{const button=event.target.closest("[data-ac
 app.addEventListener("submit",event=>{if(event.target.id==="search-form"){event.preventDefault();state.query=document.querySelector("#search-input").value.trim();render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}if(event.target.id==="newsletter-form"){event.preventDefault();toast(t("newsletterNote"));event.target.reset()}});
 app.addEventListener("input",event=>{if(event.target.id==="search-input"){const pos=event.target.selectionStart;state.query=event.target.value;render();const input=document.querySelector("#search-input");input.focus();input.setSelectionRange(pos,pos)}});
 render();
+
+
+// Small interaction details that make the storefront feel responsive, not static.
+const revealTargets = () => {
+  const targets = app.querySelectorAll(
+    ".benefit, .section-heading, .category-tile, .product-card, .business-banner, .why-grid article, .newsletter-inner"
+  );
+  if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.documentElement.classList.add("reveal-ready");
+  const observer = new IntersectionObserver((entries, activeObserver) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        activeObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -35px 0px" });
+  targets.forEach((target, index) => {
+    target.classList.add("reveal-item");
+    target.style.transitionDelay = `${Math.min(index % 6, 5) * 55}ms`;
+    observer.observe(target);
+  });
+};
+const revealObserver = new MutationObserver(() => revealTargets());
+revealObserver.observe(app, { childList: true, subtree: true });
+revealTargets();
+
+app.addEventListener("pointermove", (event) => {
+  const card = event.target.closest(".product-card");
+  if (!card || event.pointerType !== "mouse") return;
+  const bounds = card.getBoundingClientRect();
+  const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+  const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+  card.style.setProperty("--tilt-x", `${x * 2.2}deg`);
+  card.style.setProperty("--tilt-y", `${y * -2.2}deg`);
+});
+app.addEventListener("pointerout", (event) => {
+  const card = event.target.closest(".product-card");
+  if (card && !card.contains(event.relatedTarget)) {
+    card.style.setProperty("--tilt-x", "0deg");
+    card.style.setProperty("--tilt-y", "0deg");
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && state.modal) {
+    state.modal = null;
+    render();
+  }
+});
