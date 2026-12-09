@@ -35,7 +35,7 @@ jobs:
           product_id=$(curl -fsS http://127.0.0.1:4174/api/products | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s)[0].id))")
           curl -fsS -D /tmp/nexio-auth-headers -H 'Content-Type: application/json' -d '{"email":"ci@example.com","password":"ci-test-password-long-enough-123"}' http://127.0.0.1:4174/api/auth/login >/tmp/nexio-auth.json
           csrf=$(node -e "console.log(require('/tmp/nexio-auth.json').csrfToken)")
-          session_cookie=$(sed -n 's/^set-cookie: nexio.sid=\\([^;]*\\).*/\\1/ip' /tmp/nexio-auth-headers | head -n 1)
+          session_cookie=$(node -e "const h=require('fs').readFileSync('/tmp/nexio-auth-headers','utf8');const m=h.match(/set-cookie: nexio.sid=([^;]+)/i);process.stdout.write(m?.[1]||'')")
           request_payload=$(printf '{"customerName":"CI Customer","email":"customer@example.com","phone":"+38344123456","city":"Prishtina","items":[{"id":"%s","qty":2}]}' "$product_id")
           curl -fsS -H 'Content-Type: application/json' -d "$request_payload" http://127.0.0.1:4174/api/quote-requests >/tmp/nexio-request.json
           request_id=$(node -e "console.log(require('/tmp/nexio-request.json').reference)")
