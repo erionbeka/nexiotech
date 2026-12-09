@@ -1056,3 +1056,22 @@ button,a,input{outline-offset:3px}
  .product-price{font-size:15px}
  .product-add-button{font-size:9px}
 }
+
+
+/* Cinematic first-screen treatment */
+.hero-stage{isolation:isolate;overflow:hidden;background:#111820}
+.retail-hero-image{z-index:0}
+.retail-hero-video{position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;opacity:.82;filter:saturate(.88) contrast(1.04)}
+.hero-video-shade{position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(9,14,22,.91) 0%,rgba(9,14,22,.76) 38%,rgba(9,14,22,.24) 72%,rgba(9,14,22,.08) 100%),linear-gradient(0deg,rgba(9,14,22,.34),transparent 35%)}
+.retail-hero-copy{z-index:3}
+.retail-hero-controls,.retail-hero-count,.hero-video-mark,.hero-video-toggle{z-index:4}
+.hero-video-mark{position:absolute;right:26px;top:25px;display:flex;align-items:center;gap:9px;color:rgba(255,255,255,.76);font-size:8px;font-weight:800;letter-spacing:.19em;text-shadow:0 1px 8px #0008}
+.hero-video-pulse{width:6px;height:6px;border-radius:50%;background:#f17b50;box-shadow:0 0 0 4px #f17b5030;animation:heroPulse 2s ease-in-out infinite}
+@keyframes heroPulse{50%{box-shadow:0 0 0 7px #f17b5000}}
+.hero-video-toggle{position:absolute;right:25px;bottom:23px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #ffffff65;border-radius:50%;background:#11182065;color:#fff;backdrop-filter:blur(8px);font-size:12px;transition:background .2s,border-color .2s,transform .2s}
+.hero-video-toggle:hover{background:#df6537;border-color:#df6537;transform:scale(1.06)}
+.retail-hero-count{right:72px}
+.retail-hero-copy h1{text-wrap:balance}
+.retail-hero-copy p{max-width:390px}
+@media(max-width:760px){.retail-hero-video{object-position:58% center;opacity:.72}.hero-video-shade{background:linear-gradient(90deg,rgba(9,14,22,.88),rgba(9,14,22,.52) 72%,rgba(9,14,22,.25))}.hero-video-mark{right:15px;top:15px;font-size:7px;letter-spacing:.12em}.hero-video-toggle{right:15px;bottom:15px;width:31px;height:31px}.retail-hero-count{right:55px;bottom:24px}}
+@media(prefers-reduced-motion:reduce){.retail-hero-video{display:none}.hero-video-pulse{animation:none}}
