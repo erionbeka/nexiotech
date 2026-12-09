@@ -65,7 +65,7 @@ function updateProductResults(){
  const shown=visibleProducts(),count=document.querySelector("#products .result-count"),grid=document.querySelector("#products .all-products-grid");
  if(!grid)return;
  if(count)count.textContent=`${String(shown.length).padStart(2,"0")} ${state.lang==="sq"?"PRODUKTE":"PRODUCTS"}`;
- grid.innerHTML=shown.length?shown.map(productCard).join(""):`<div class="empty-state"><p>${t("noResults")}</p><button class="button button-dark button-small" data-action="reset-search">${t("clearFilters")}</button></div>`;
+ grid.innerHTML=shown.length?shown.slice(0,20).map(productCard).join(""):`<div class="empty-state"><p>${t("noResults")}</p><button class="button button-dark button-small" data-action="reset-search">${t("clearFilters")}</button></div>`;
  document.querySelectorAll("#products .filter-chip").forEach(chip=>chip.classList.toggle("active",chip.dataset.id===state.filter));
 }
 function modalShell(content){return `<div class="modal-backdrop" data-action="backdrop"><section class="modal-panel" role="dialog" aria-modal="true"><button class="modal-close" data-action="close" aria-label="Close">×</button>${content}<button class="modal-dismiss" data-action="close">${t("close")}</button></section></div>`}
@@ -75,7 +75,8 @@ function toast(message){const el=document.querySelector("#toast");if(!el)return;
 function openModal(type,id=null){state.modal={type,id};render()}
 function addToCart(id){const item=state.cart.find(x=>x.id===id);item?item.qty++:state.cart.push({id,qty:1});persist();render();toast(t("added"))}
 function handleAction(button){const {action,id,lang,delta}=button.dataset;
- if(action==="language"){state.lang=lang;render()}\n if(action==="recommend-tab"){state.recCategory=id;const list=id==="all"?products.filter(p=>p.featured||p.newArrival).slice(0,20):products.filter(p=>p.category===id).slice(0,20);document.querySelector("#recommended-grid").innerHTML=list.map(productCard).join("");document.querySelectorAll(".recommend-tab").forEach(x=>x.classList.toggle("active",x.dataset.id===id))}
+ if(action==="language"){state.lang=lang;render()}
+ if(action==="recommend-tab"){state.recCategory=id;const list=id==="all"?products.filter(p=>p.featured||p.newArrival).slice(0,20):products.filter(p=>p.category===id).slice(0,20);document.querySelector("#recommended-grid").innerHTML=list.map(productCard).join("");document.querySelectorAll(".recommend-tab").forEach(x=>x.classList.toggle("active",x.dataset.id===id))}
  if(action==="banner-next"||action==="banner-prev"||action==="banner-go"){state.bannerIndex=action==="banner-go"?Number(button.dataset.index):(state.bannerIndex+(action==="banner-next"?1:2))%3;updateBanner()}
  if(action==="banner-shop"){state.filter=id;state.mode=null;state.industry=null;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
  if(action==="filter"){state.filter=id;state.industry=null;state.mode=null;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
