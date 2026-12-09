@@ -1,0 +1,30 @@
+services:
+  nexio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nexio-tech:latest
+    container_name: nexio-tech
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 4174
+      DATA_DIR: /app/data
+      UPLOAD_DIR: /app/public/uploads
+    ports:
+      - "${NEXIO_PORT:-4174}:4174"
+    volumes:
+      - nexio-data:/app/data
+      - nexio-uploads:/app/public/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4174/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  nexio-data:
+  nexio-uploads:
