@@ -214,8 +214,6 @@ app.patch("/api/admin/quote-requests/:id",requireAdmin,requireCsrf,(req,res)=>{
  res.json({ok:true});
 });
 
-app.use("/api",(_req,res)=>res.status(404).json({error:"API endpoint not found."}));
-
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024,files:1}});
 app.post("/api/admin/uploads",requireAdmin,requireCsrf,upload.single("image"),async(req,res,next)=>{
  try{
@@ -228,6 +226,7 @@ app.post("/api/admin/uploads",requireAdmin,requireCsrf,upload.single("image"),as
   res.status(201).json({url:`/uploads/${name}`});
  }catch(error){next(error);}
 });
+app.use("/api",(_req,res)=>res.status(404).json({error:"API endpoint not found."}));
 app.use("/uploads",express.static(uploadDir,{immutable:true,maxAge:"1y",fallthrough:false}));
 app.use((error,req,res,next)=>{
  if(res.headersSent)return next(error);
