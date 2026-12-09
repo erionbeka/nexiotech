@@ -1,3 +1,4 @@
+import "dotenv/config";
 import Database from "better-sqlite3";
 import bcrypt from "bcryptjs";
 import { createInterface } from "node:readline/promises";
