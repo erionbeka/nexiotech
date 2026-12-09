@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import session from "express-session";
 import SQLiteStoreFactory from "connect-sqlite3";
