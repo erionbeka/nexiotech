@@ -215,16 +215,25 @@ app.patch("/api/admin/quote-requests/:id",requireAdmin,requireCsrf,(req,res)=>{
 });
 
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024,files:1}});
-app.post("/api/admin/uploads",requireAdmin,requireCsrf,upload.single("image"),async(req,res)=>{
- if(!req.file)return res.status(400).json({error:"Choose an image first."});
- const type=await fileTypeFromBuffer(req.file.buffer);
- const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
- if(!type||!allowed[type.mime])return res.status(415).json({error:"Only JPEG, PNG, WebP and AVIF images are allowed."});
- const name=`${randomUUID()}.${allowed[type.mime]}`;
- await writeFile(path.join(uploadDir,name),req.file.buffer,{flag:"wx",mode:0o644});
- res.status(201).json({url:`/uploads/${name}`});
+app.post("/api/admin/uploads",requireAdmin,requireCsrf,upload.single("image"),async(req,res,next)=>{
+ try{
+  if(!req.file)return res.status(400).json({error:"Choose an image first."});
+  const type=await fileTypeFromBuffer(req.file.buffer);
+  const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
+  if(!type||!allowed[type.mime])return res.status(415).json({error:"Only JPEG, PNG, WebP and AVIF images are allowed."});
+  const name=`${randomUUID()}.${allowed[type.mime]}`;
+  await writeFile(path.join(uploadDir,name),req.file.buffer,{flag:"wx",mode:0o644});
+  res.status(201).json({url:`/uploads/${name}`});
+ }catch(error){next(error);}
 });
+app.use("/api",(_req,res)=>res.status(404).json({error:"API endpoint not found."}));
 app.use("/uploads",express.static(uploadDir,{immutable:true,maxAge:"1y",fallthrough:false}));
+app.use((error,req,res,next)=>{
+ if(res.headersSent)return next(error);
+ const status=error.code==="LIMIT_FILE_SIZE"?413:Number.isInteger(error.status)?error.status:500;
+ if(status>=500)console.error("Request failed:",error);
+ res.status(status).json({error:status===413?"Image exceeds the 8 MB upload limit.":status>=500?"The server could not complete the request.":error.message||"Request failed."});
+});
 app.use(express.static(path.join(root,"dist"),{index:false}));
 app.get("*",(req,res)=>res.sendFile(path.join(root,"dist","index.html")));
 const port=Number(process.env.PORT||4174);
