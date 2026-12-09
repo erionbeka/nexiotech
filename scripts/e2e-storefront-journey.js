@@ -138,6 +138,106 @@ try {
   assert(await filteredRow.locator("select[data-request-status]").inputValue() === "contacted",
     "The quote status did not persist as Contacted after filtering.");
 
+  // Admin creates a product with a real image upload, edits it, archives/restores it, then deletes it.
+  const qaSku = "qa-browser-" + Date.now();
+  await adminPage.locator("button[data-action='admin-new']").click();
+  const productForm = adminPage.locator("#admin-product-form");
+  await productForm.locator('input[name="sq"]').fill("Produkt test QA");
+  await productForm.locator('input[name="en"]').fill("QA Browser Test Product");
+  await productForm.locator('input[name="brand"]').fill("Nexio QA");
+  await productForm.locator('input[name="sku"]').fill(qaSku);
+  await productForm.locator('input[name="price"]').fill("49.90");
+  await productForm.locator('input[name="oldPrice"]').fill("59.90");
+  await productForm.locator('input[name="stock"]').fill("7");
+  await productForm.locator('select[name="category"]').selectOption({ index: 0 });
+  await productForm.locator('textarea[name="descriptionSq"]').fill("Përshkrim testues në shqip.");
+  await productForm.locator('textarea[name="descriptionEn"]').fill("QA description in English.");
+  await productForm.locator('input[name="featured"]').check();
+  await productForm.locator('input[name="newArrival"]').check();
+
+  // The server must reject a file whose extension claims to be an image but whose bytes are not.
+  await productForm.locator('input[name="imageFile"]').setInputFiles({
+    name: "not-an-image.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("this is not a real image")
+  });
+  const rejectedUploadPromise = adminPage.waitForResponse(response =>
+    response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST"
+  );
+  await productForm.locator('button[type="submit"]').click();
+  const rejectedUpload = await rejectedUploadPromise;
+  assert(rejectedUpload.status() === 415, `Invalid image upload returned HTTP ${rejectedUpload.status()}.`);
+  assert(await productForm.isVisible(), "The product form closed after an invalid image upload.");
+
+  // A real PNG is uploaded and then attached to the new database product.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j8ioAAAAASUVORK5CYII=", "base64");
+  await productForm.locator('input[name="imageFile"]').setInputFiles({
+    name: "qa-product.png",
+    mimeType: "image/png",
+    buffer: png
+  });
+  const uploadPromise = adminPage.waitForResponse(response =>
+    response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST"
+  );
+  const createPromise = adminPage.waitForResponse(response =>
+    response.url().endsWith("/api/admin/products") && response.request().method() === "POST"
+  );
+  await productForm.locator('button[type="submit"]').click();
+  const [uploadResponse, createResponse] = await Promise.all([uploadPromise, createPromise]);
+  assert(uploadResponse.status() === 201, `Product image upload returned HTTP ${uploadResponse.status()}.`);
+  assert(createResponse.status() === 201, `Product creation returned HTTP ${createResponse.status()}.`);
+  const createdProduct = await createResponse.json();
+  assert(createdProduct.id === qaSku && createdProduct.stock === 7 && createdProduct.featured && createdProduct.newArrival,
+    "The created product did not preserve its submitted fields.");
+  assert(createdProduct.image.startsWith("/uploads/"), "The created product did not reference the uploaded image.");
+  const uploadedImageResponse = await adminPage.request.get(browserUrl + createdProduct.image);
+  assert(uploadedImageResponse.status() === 200, "The uploaded product image could not be served back.");
+
+  // Search and edit the saved listing; verify the updated value through the actual API response.
+  await adminPage.locator("#admin-search").fill(qaSku);
+  const qaRow = adminPage.locator(".admin-list-panel tbody tr").filter({ hasText: qaSku });
+  await qaRow.waitFor({ state: "visible" });
+  await qaRow.locator('button[data-action="admin-edit"]').click();
+  const editForm = adminPage.locator("#admin-product-form");
+  await editForm.locator('input[name="en"]').fill("QA Product Updated");
+  await editForm.locator('input[name="price"]').fill("44.50");
+  const updatePromise = adminPage.waitForResponse(response =>
+    response.url().endsWith("/api/admin/products/" + qaSku) && response.request().method() === "PUT"
+  );
+  await editForm.locator('button[type="submit"]').click();
+  const updateResponse = await updatePromise;
+  assert(updateResponse.status() === 200, `Product update returned HTTP ${updateResponse.status()}.`);
+  assert((await updateResponse.json()).price === 44.5, "The edited product price was not persisted.");
+
+  // Archive hides it from the public catalogue; Restore makes it visible again.
+  const productRow = adminPage.locator(".admin-list-panel tbody tr").filter({ hasText: qaSku });
+  await productRow.locator('button[data-action="admin-toggle-status"]').click();
+  await adminPage.waitForResponse(response =>
+    response.url().endsWith("/api/admin/products/" + qaSku) && response.request().method() === "PUT"
+  );
+  let publicProducts = await adminPage.evaluate(async () => (await fetch("/api/products")).json());
+  assert(!publicProducts.some(product => product.id === qaSku), "An archived product remained visible in the public catalogue.");
+
+  await adminPage.locator(".admin-list-panel tbody tr").filter({ hasText: qaSku })
+    .locator('button[data-action="admin-toggle-status"]').click();
+  await adminPage.waitForResponse(response =>
+    response.url().endsWith("/api/admin/products/" + qaSku) && response.request().method() === "PUT"
+  );
+  publicProducts = await adminPage.evaluate(async () => (await fetch("/api/products")).json());
+  assert(publicProducts.some(product => product.id === qaSku), "A restored product did not return to the public catalogue.");
+
+  // Permanent deletion is explicit and must remove the product from both admin and public APIs.
+  adminPage.once("dialog", dialog => dialog.accept());
+  const deletePromise = adminPage.waitForResponse(response =>
+    response.url().endsWith("/api/admin/products/" + qaSku) && response.request().method() === "DELETE"
+  );
+  await adminPage.locator(".admin-list-panel tbody tr").filter({ hasText: qaSku })
+    .locator('button[data-action="admin-delete"]').click();
+  const deleteResponse = await deletePromise;
+  assert(deleteResponse.status() === 200, `Product deletion returned HTTP ${deleteResponse.status()}.`);
+  publicProducts = await adminPage.evaluate(async () => (await fetch("/api/products")).json());
+  assert(!publicProducts.some(product => product.id === qaSku), "A deleted product remained in the public catalogue.");
+
   await adminPage.locator("button[data-action='admin-logout']").click();
   await adminPage.locator("#admin-login-form").waitFor({ state: "visible", timeout: 10000 });
   assert(pageErrors.length === 0, `Browser JavaScript errors: ${pageErrors.join(" | ")}`);
