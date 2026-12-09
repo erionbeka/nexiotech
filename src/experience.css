@@ -1,9 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
 /* Nexio Tech — premium art direction layer */
 :root{
   --ink:#111214;--paper:#f5f4f1;--white:#fff;--muted:#85847f;--line:#e7e4df;
   --orange:#f16d3b;--orange-hot:#ff8252;--max:1400px;
-  --display:"Manrope",sans-serif;--body:"DM Sans",sans-serif;
+  --display:"Manrope",sans-serif;--body:"Inter",sans-serif;
 }
 html{scroll-padding-top:190px;background:var(--paper)}
 body{background:var(--paper);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
@@ -404,7 +404,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--body);-webkit-fo
   --nexio-line: #e8e9eb;
 }
 html { scroll-behavior: smooth; }
-body, button, input { font-family: "DM Sans", Arial, sans-serif; }
+body, button, input { font-family: "Inter", Arial, sans-serif; }
 body { font-size: 15px; line-height: 1.6; color: var(--nexio-ink); }
 .container { width: min(1320px, calc(100% - 64px)); }
 .announcement-inner { min-height: 38px; font-size: 12px; }
@@ -783,7 +783,7 @@ html,body{background:#fff!important;color:#17191c}
   --nexio-surface:#f7f8f9;
   --nexio-ease:cubic-bezier(.2,.75,.25,1);
 }
-body{font-family:"DM Sans",sans-serif;letter-spacing:-.012em;-webkit-font-smoothing:antialiased}
+body{font-family:"Inter",sans-serif;letter-spacing:-.012em;-webkit-font-smoothing:antialiased}
 ::selection{background:#f7d7c9;color:#25201d}
 button,a,input{outline-offset:3px}
 :focus-visible{outline:2px solid var(--nexio-orange)!important;outline-offset:3px}
@@ -1948,7 +1948,7 @@ html,body{background:#fff}
 .admin-login-card>p{font-size:12px;line-height:1.7;color:#777;margin:0 0 25px}
 .admin-login-card form{display:grid;gap:16px}
 .admin-login-card form label{display:grid;gap:7px;font-size:10px;font-weight:700;color:#555}
-.admin-login-card input{width:100%;height:44px;border:1px solid #deddd9;padding:0 12px;font:12px "DM Sans",sans-serif;outline:0}
+.admin-login-card input{width:100%;height:44px;border:1px solid #deddd9;padding:0 12px;font:12px "Inter",sans-serif;outline:0}
 .admin-login-card input:focus{border-color:var(--orange)}
 .admin-login-card .admin-primary{height:45px;border:0;background:var(--orange);color:white;font-size:11px;font-weight:800;cursor:pointer;margin-top:5px}
 .admin-login-error{min-height:17px;color:#bd3939;font-size:10px;margin:0}
@@ -1957,3 +1957,138 @@ html,body{background:#fff}
 .admin-top-actions{display:flex;align-items:center;gap:12px}
 .admin-product-form input[type=file]{height:auto;padding:9px;background:#fafaf8;font-size:10px}
 @media(max-width:620px){.admin-login-card{padding:26px 20px}.admin-user-email{display:none}}
+
+
+/* Product catalogue and detail-page refinement */
+:root{
+ --body:"Inter",sans-serif;
+ --display:"Manrope",sans-serif;
+}
+html,body{font-family:"Inter",sans-serif}
+.product-info h3,.product-title-link{
+ font-family:"Inter",sans-serif;
+ font-size:13px;
+ font-weight:600;
+ line-height:1.45;
+ letter-spacing:-.015em;
+ color:#20252a;
+}
+.product-info{padding:17px 18px 18px}
+.product-price-wrap{align-items:baseline;gap:8px}
+.product-price{
+ color:#171b1f!important;
+ font-family:"Inter",sans-serif;
+ font-size:19px;
+ font-weight:750;
+ letter-spacing:-.045em;
+ font-variant-numeric:tabular-nums;
+}
+.product-price.is-discounted{color:#c91f2a!important}
+.product-price-wrap del{color:#92999f!important;font-size:11px;font-weight:500}
+.product-sale-badge{
+ background:#f1f3f5!important;
+ color:#626b73!important;
+ border:0!important;
+ font-family:"Inter",sans-serif;
+ font-size:9px!important;
+ font-weight:700!important;
+}
+.product-label.is-sale{background:#f1f3f5;border-color:#e6e9ec;color:#424b54}
+.product-buyline{padding-top:13px;margin-top:0;border-top:1px solid #f0f2f4}
+.product-card{display:flex;flex-direction:column;min-width:0}
+.product-info{display:flex;flex:1;flex-direction:column}
+.product-info h3{min-height:40px;margin:8px 0 15px}
+.product-price-wrap{margin-top:auto}
+.product-visual{height:clamp(190px,18vw,250px);padding:25px}
+.product-card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(20,28,36,.08)}
+.product-card:after{display:none}
+
+/* A centred, balanced product detail canvas */
+.product-page.container{
+ width:min(1240px,calc(100% - 64px));
+ max-width:1240px;
+ margin-inline:auto;
+ padding-top:28px;
+ padding-bottom:76px;
+}
+.product-page .breadcrumbs{margin-bottom:28px;font-size:11px}
+.product-detail-layout{
+ grid-template-columns:minmax(0,1.04fr) minmax(390px,.96fr);
+ gap:clamp(36px,5vw,68px);
+ align-items:center;
+ max-width:1160px;
+ margin:0 auto;
+}
+.product-gallery{min-width:0}
+.product-gallery-main{
+ height:clamp(440px,43vw,570px)!important;
+ padding:clamp(24px,3vw,42px)!important;
+ border:1px solid #eceef0!important;
+ border-radius:8px;
+ background:#fff!important;
+}
+.product-gallery-main img{transform:none!important;max-width:100%;max-height:100%;object-fit:contain}
+.gallery-caption{font-size:10px;margin:12px 0 0}
+.product-purchase-panel{
+ position:static;
+ align-self:center;
+ width:100%;
+ max-width:490px;
+ margin-inline:auto;
+ padding:12px 0;
+}
+.product-purchase-panel h1{
+ max-width:540px;
+ margin:13px 0 24px;
+ font-family:"Manrope",sans-serif;
+ font-size:clamp(28px,2.8vw,38px)!important;
+ line-height:1.16!important;
+ letter-spacing:-.045em!important;
+ font-weight:750;
+}
+.product-detail-pricing{gap:13px}
+.product-detail-pricing strong{
+ color:#171b1f;
+ font-family:"Inter",sans-serif;
+ font-size:34px!important;
+ font-weight:750!important;
+ letter-spacing:-.05em;
+ font-variant-numeric:tabular-nums;
+}
+.product-detail-pricing:has(del) strong{color:#c91f2a!important}
+.product-detail-pricing del{color:#92999f!important;font-size:15px!important;font-weight:500}
+.detail-discount{background:#f1f3f5!important;color:#626b73!important;font-size:10px!important;padding:5px 8px!important}
+.product-tax-note{font-size:11px;margin:9px 0 22px}
+.product-purchase-panel hr{margin:22px 0}
+.product-availability{margin:22px 0;gap:13px}
+.product-availability strong{font-size:12px}
+.product-availability small{font-size:11px;line-height:1.6}
+.product-buy-cta{min-height:50px!important;border-radius:5px!important;font-size:12px!important}
+.product-order-note{font-size:10px;line-height:1.7}
+.product-information{max-width:1160px;margin:64px auto 0}
+.product-info-columns{gap:clamp(35px,5vw,70px);padding:32px 0}
+.product-info-columns h2,.related-products h2{font-family:"Manrope",sans-serif;font-size:21px;font-weight:750;letter-spacing:-.035em}
+.related-products{max-width:1160px;margin:48px auto 0}
+.related-products .product-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:900px){
+ .product-page.container{width:calc(100% - 40px)}
+ .product-detail-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+ .product-gallery-main{height:420px!important}
+ .product-purchase-panel h1{font-size:28px!important}
+}
+@media(max-width:680px){
+ .product-page.container{width:calc(100% - 28px);padding-top:18px}
+ .product-page .breadcrumbs{margin-bottom:18px}
+ .product-detail-layout{grid-template-columns:1fr;gap:20px}
+ .product-gallery-main{height:min(92vw,390px)!important;padding:22px!important}
+ .product-purchase-panel{max-width:none;padding:8px 2px}
+ .product-purchase-panel h1{font-size:27px!important;margin:10px 0 18px}
+ .product-detail-pricing strong{font-size:30px!important}
+ .product-information{margin-top:42px}
+ .product-info-columns{grid-template-columns:1fr;gap:30px}
+ .related-products .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .product-visual{height:clamp(155px,43vw,210px);padding:15px}
+ .product-info{padding:13px 12px 14px}
+ .product-info h3{font-size:11px;min-height:34px}
+ .product-price{font-size:17px}
+}
