@@ -43,21 +43,56 @@ function getBanners(){return [
 ]}
 
 function renderBrandIntro(){
- const showcaseProducts=products.slice(0,20);
- const tiles=showcaseProducts.map((p,i)=>{
-  const category=categories.find(c=>c.id===p.category);
-  return `<article class="showroom-product" style="--tile-index:${i};--float-delay:${-(i%8)*.72}s;--float-duration:${8+(i%5)*1.15}s">
-   <img src="${safe(p.image)}" alt="${safe(productName(p))}" loading="eager">
-   <span class="showroom-product-name">${safe(productName(p))}</span>
-   <span class="showroom-product-category">${safe(category?.[state.lang]??"NEXIO")}</span>
-  </article>`;
+ const positions=[
+  [-310,-210,-118,-112,-210,-60,.02], [290,-230,-118,-44,110,-180,.13],
+  [-330,25,-118,24,-220,150,.24], [310,205,-118,90,190,180,.35],
+  [-245,260,-72,-66,-55,220,.08], [245,-105,-24,-22,220,48,.19],
+  [-55,-290,24,22,-145,-220,.30], [300,55,72,66,220,-100,.41],
+  [-180,205,118,-112,-190,155,.15], [145,290,118,-44,145,220,.26],
+  [-315,-105,118,24,-225,-120,.37], [205,-265,118,90,165,-220,.48]
+ ];
+ const objects=products.slice(0,positions.length).map((p,i)=>{
+  const [sx,sy,ex,ey,ox,oy,delay]=positions[i];
+  const mx=Math.round((ox+ex)*.48),my=Math.round((oy+ey)*.48);
+  return `<span class="brand-tech-object" style="--sx:${sx}px;--sy:${sy}px;--ex:${ex}px;--ey:${ey}px;--ox:${ox}px;--oy:${oy}px;--mx:${mx}px;--my:${my}px;--delay:${delay}s"><img src="${safe(p.image)}" alt="" loading="eager"></span>`;
  }).join("");
- return `<div class="brand-intro showroom-scene" aria-label="Nexio Tech technology showroom">
-  <div class="showroom-atmosphere" aria-hidden="true"></div>
-  <div class="showroom-topline"><span class="showroom-live-dot"></span><span>NEXIO TECH</span><i>THE TECHNOLOGY SHOWROOM</i></div>
-  <div class="showroom-grid">${tiles}</div>
-  <div class="showroom-bottomline"><span>TECH FOR EVERY SPACE</span><span>DISCOVER MORE <b>↗</b></span></div>
+ const particles=Array.from({length:34},(_,i)=>{
+  const x=(i*37+11)%100,y=(i*61+7)%100,size=2+(i%3),delay=(i%9)*-.7,duration=5+(i%6);
+  return `<i class="brand-intro-particle" style="--px:${x}%;--py:${y}%;--ps:${size}px;--delay:${delay}s;--pd:${duration}s;--pd-x:${(i%2?1:-1)*(8+i%17)}px"></i>`;
+ }).join("");
+ return `<div class="brand-intro is-playing" aria-label="Nexio Tech brand animation">
+  <div class="brand-intro-grid"></div><div class="brand-intro-vignette"></div>
+  <div class="brand-intro-beam"></div><div class="brand-intro-glow"></div>
+  <div class="brand-intro-core"></div>
+  <div class="brand-intro-orbit brand-intro-orbit-a"></div><div class="brand-intro-orbit brand-intro-orbit-b"></div>
+  <div class="brand-intro-particles">${particles}</div>
+  <div class="brand-intro-objects">${objects}</div>
+  <div class="brand-intro-lockup"><span class="brand-intro-n">N</span><span class="brand-intro-wordmark">exio Tech</span></div>
+  <span class="brand-intro-caption">TECHNOLOGY IN MOTION</span>
  </div>`;
+}
+
+
+function startBrandIntroLoop(){
+ if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+ const cycle=()=>{
+  const intro=document.querySelector(".brand-intro");
+  if(!intro){window.setTimeout(cycle,500);return}
+  window.setTimeout(()=>{
+   if(document.querySelector(".brand-intro")!==intro){cycle();return}
+   intro.classList.add("is-complete");
+   window.setTimeout(()=>{
+    if(document.querySelector(".brand-intro")===intro){
+     const replay=intro.cloneNode(true);
+     replay.classList.remove("is-complete");
+     replay.classList.add("is-playing");
+     intro.replaceWith(replay);
+    }
+    cycle();
+   },1000);
+  },9300);
+ };
+ cycle();
 }
 
 function ensureBackToTop(){
@@ -146,6 +181,8 @@ app.addEventListener("click",event=>{const button=event.target.closest("[data-ac
 app.addEventListener("submit",event=>{if(event.target.id==="search-form"){event.preventDefault();state.query=document.querySelector("#search-input").value.trim();render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}});
 app.addEventListener("input",event=>{if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
 render();
+startBrandIntroLoop();
+
 let sectionRevealObserver;
 const revealTargets=()=>{const targets=app.querySelectorAll(".benefit,.section-heading,.category-tile,.product-card,.business-banner,.industry-card,.why-grid article,.newsletter-inner");if(!("IntersectionObserver" in window)||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;document.documentElement.classList.add("reveal-ready");if(!sectionRevealObserver)sectionRevealObserver=new IntersectionObserver((entries,observer)=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target)}}),{threshold:.12,rootMargin:"0px 0px -35px 0px"});targets.forEach((target,index)=>{target.classList.add("reveal-item");target.style.transitionDelay=`${Math.min(index%6,5)*45}ms`;if(!target.classList.contains("is-visible"))sectionRevealObserver.observe(target)})};
 const revealObserver=new MutationObserver(revealTargets);revealObserver.observe(app,{childList:true,subtree:true});revealTargets();
