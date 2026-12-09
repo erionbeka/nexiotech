@@ -132,11 +132,22 @@ try {
   await statusSelect.selectOption("contacted");
   const statusUpdate = await statusUpdatePromise;
   assert(statusUpdate.status() === 200, `Admin status update returned HTTP ${statusUpdate.status()}.`);
+  const filteredRequestsPromise = adminPage.waitForResponse(response =>
+    response.url().includes("/api/admin/quote-requests?") &&
+    response.request().method() === "GET"
+  );
   await adminPage.locator("#admin-request-filter").selectOption("contacted");
-  const filteredRow = adminPage.locator(".admin-requests-panel tbody tr").filter({ hasText: customerEmail });
-  await filteredRow.waitFor({ state: "visible" });
-  assert(await filteredRow.locator("select[data-request-status]").inputValue() === "contacted",
-    "The quote status did not persist as Contacted after filtering.");
+  const filteredRequestsResponse = await filteredRequestsPromise;
+  assert(filteredRequestsResponse.status() === 200,
+    `Filtering quote requests returned HTTP ${filteredRequestsResponse.status()}.`);
+  const filteredRequests = await filteredRequestsResponse.json();
+  assert(filteredRequests.items.some(item => item.email === customerEmail && item.status === "contacted"),
+    "The server did not return the updated Contacted status after filtering.");
+  await adminPage.waitForFunction(email => {
+    const row = [...document.querySelectorAll(".admin-requests-panel tbody tr")]
+      .find(element => element.innerText.includes(email));
+    return row?.querySelector("select[data-request-status]")?.value === "contacted";
+  }, customerEmail);
 
   // Admin creates a product with a real image upload, edits it, archives/restores it, then deletes it.
   const qaSku = "qa-browser-" + Date.now();
