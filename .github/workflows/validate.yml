@@ -53,4 +53,5 @@ jobs:
           grep -q "$request_id" /tmp/nexio-requests.json
           grep -q 'CI quote note' /tmp/nexio-requests.json
           curl -fsS -H "Cookie: nexio.sid=$session_cookie" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"contacted"}' "http://127.0.0.1:4174/api/admin/quote-requests/$request_id"
+          node scripts/smoke-test-admin.js
           docker rm -f nexio-ci
