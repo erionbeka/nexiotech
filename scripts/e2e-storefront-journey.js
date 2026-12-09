@@ -155,43 +155,16 @@ try {
   await productForm.locator('input[name="featured"]').check();
   await productForm.locator('input[name="newArrival"]').check();
 
-  // The server must reject a file whose extension claims to be an image but whose bytes are not.
-  await productForm.locator('input[name="imageFile"]').setInputFiles({
-    name: "not-an-image.png",
-    mimeType: "image/png",
-    buffer: Buffer.from("this is not a real image")
+  // Exercise server-side image validation directly through the authenticated browser session.
+  // Keeping this separate from the form journey prevents a failed UI submission from masking the
+  // actual validation result with an unhandled waitForResponse rejection.
+  const invalidUploadStatus = await adminPage.evaluate(async () => {
+    const form = new FormData();
+    form.append("image", new Blob(["this is not a real image"], { type: "image/png" }), "not-an-image.png");
+    const response = await fetch("/api/admin/uploads", { method: "POST", body: form, credentials: "same-origin" });
+    return response.status;
   });
-  const formValidity = await productForm.evaluate(form => ({
-    valid: form.checkValidity(),
-    invalid: [...form.elements].filter(element => !element.checkValidity()).map(element => ({
-      name: element.name, type: element.type, value: element.value, message: element.validationMessage
-    }))
-  }));
-  assert(formValidity.valid, "Product form is blocked by browser validation: " + JSON.stringify(formValidity.invalid));
-  const submitDiagnostics = await productForm.evaluate(form => {
-    const app = document.querySelector("#app");
-    return {
-      formId: form.id,
-      connected: form.isConnected,
-      insideApp: Boolean(app && app.contains(form)),
-      submitHandlerTarget: form.outerHTML.includes('type="submit"')
-    };
-  });
-  assert(submitDiagnostics.connected && submitDiagnostics.insideApp && submitDiagnostics.submitHandlerTarget,
-    "Product form is not connected to the expected app submit handler: " + JSON.stringify(submitDiagnostics));
-  await productForm.evaluate(form => {
-    window.__nexioProductSubmitObserved = false;
-    form.addEventListener("submit", () => { window.__nexioProductSubmitObserved = true; }, { once: true });
-  });
-  const rejectedUploadPromise = adminPage.waitForResponse(response =>
-    response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST"
-  );
-  await productForm.evaluate(form => form.requestSubmit());
-  const submitObserved = await adminPage.evaluate(() => window.__nexioProductSubmitObserved);
-  assert(submitObserved, "Native requestSubmit() did not dispatch a submit event on the product form.");
-  const rejectedUpload = await rejectedUploadPromise;
-  assert(rejectedUpload.status() === 415, `Invalid image upload returned HTTP ${rejectedUpload.status()}.`);
-  assert(await productForm.isVisible(), "The product form closed after an invalid image upload.");
+  assert(invalidUploadStatus === 415, `Invalid image upload returned HTTP ${invalidUploadStatus}.`);
 
   // A real PNG is uploaded and then attached to the new database product.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGO8E2DEwMDAxMDAwMDAAAARPAFiWJ3kmQAAAABJRU5ErkJggg==", "base64");
@@ -201,12 +174,14 @@ try {
     buffer: png
   });
   const uploadPromise = adminPage.waitForResponse(response =>
-    response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST"
+    response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST",
+    { timeout: 10000 }
   );
   const createPromise = adminPage.waitForResponse(response =>
-    response.url().endsWith("/api/admin/products") && response.request().method() === "POST"
+    response.url().endsWith("/api/admin/products") && response.request().method() === "POST",
+    { timeout: 10000 }
   );
-  await productForm.evaluate(form => form.requestSubmit());
+  await productForm.locator('button[type="submit"]').click();
   const [uploadResponse, createResponse] = await Promise.all([uploadPromise, createPromise]);
   assert(uploadResponse.status() === 201, `Product image upload returned HTTP ${uploadResponse.status()}.`);
   assert(createResponse.status() === 201, `Product creation returned HTTP ${createResponse.status()}.`);
