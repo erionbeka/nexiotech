@@ -21,7 +21,7 @@ async function apiRequest(url, options={}) {
  return data;
 }
 async function loadPublicProducts(){
- try{const rows=await apiRequest("/api/products");if(Array.isArray(rows))products=rows;}
+ try{const rows=await apiRequest("/api/products");if(Array.isArray(rows)&&routeFromHash().type!=="admin")products=rows;}
  catch(error){console.warn("Product API unavailable; using the illustrative local catalogue.",error);}
 }
 async function loadAdmin(){
