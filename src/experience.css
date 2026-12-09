@@ -1300,3 +1300,12 @@ html,body{background:#fff}
  .detail-price{font-size:22px}
 }
 @media(prefers-reduced-motion:reduce){.offer-track{scroll-behavior:auto}}
+
+.modal-panel:has(.detail-layout){width:min(980px,96vw);padding:32px}
+.detail-layout{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:34px}
+.detail-content{min-width:0}
+.detail-content .availability{margin:13px 0 10px;font-size:11px}
+@media(max-width:760px){
+ .modal-panel:has(.detail-layout){width:min(590px,100%);padding:20px}
+ .detail-layout{grid-template-columns:1fr;gap:18px}
+}
