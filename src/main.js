@@ -5,13 +5,37 @@ import "./styles.css";
 import "./experience.css";
 
 const app = document.querySelector("#app");
-const state = { lang:"sq", adminEdit:null, adminQuery:"", filter:"all", industry:null, mode:null, query:"", recCategory:"all", catalogPage:0, recPage:0, cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null, heroSlide:0 };
+const state = { lang:"sq", adminEdit:null, adminQuery:"", adminReady:false, adminAuthenticated:false, adminEmail:null, csrfToken:null, filter:"all", industry:null, mode:null, query:"", recCategory:"all", catalogPage:0, recPage:0, cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null, heroSlide:0 };
 const t = (key) => copy[state.lang][key] ?? key;
 const money = (value) => new Intl.NumberFormat(state.lang === "sq" ? "de-DE" : "en-IE",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(value);
 const safe = (value) => String(value).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function readStore(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
-let products = readStore("nexio-products", null) ?? seedProducts.map(p=>({...p,status:"active",stock:0}));
-function persistProducts(){localStorage.setItem("nexio-products",JSON.stringify(products))}
+let products = seedProducts.map(p=>({...p,status:"active",stock:0}));
+async function apiRequest(url, options={}) {
+ const headers={...(options.headers||{})};
+ if(options.body && !(options.body instanceof FormData)) headers["Content-Type"]="application/json";
+ if(options.method && !["GET","HEAD"].includes(options.method.toUpperCase()) && state.csrfToken) headers["X-CSRF-Token"]=state.csrfToken;
+ const response=await fetch(url,{credentials:"same-origin",...options,headers});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"The request could not be completed.");
+ return data;
+}
+async function loadPublicProducts(){
+ try{const rows=await apiRequest("/api/products");if(Array.isArray(rows))products=rows;}
+ catch(error){console.warn("Product API unavailable; using the illustrative local catalogue.",error);}
+}
+async function loadAdmin(){
+ try{
+  const auth=await apiRequest("/api/auth/me");
+  state.adminAuthenticated=auth.authenticated;state.adminEmail=auth.email;state.csrfToken=auth.csrfToken;
+  if(state.adminAuthenticated)products=await apiRequest("/api/admin/products");
+ }catch(error){state.adminAuthenticated=false;}
+ renderAdmin();
+}
+function renderAdmin(){
+ app.innerHTML=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail});
+ if(!state.adminReady){state.adminReady=true;loadAdmin();}
+}
 function persist(){localStorage.setItem("nexio-cart",JSON.stringify(state.cart));localStorage.setItem("nexio-saved",JSON.stringify(state.saved))}
 function productName(p){return p[state.lang]}
 function productCard(p){
@@ -118,7 +142,7 @@ function render(){
  ensureBackToTop();
  document.documentElement.lang=state.lang;
  state.route=routeFromHash();
- if(state.route.type==="product"){const p=products.find(x=>x.id===state.route.id);if(p){renderProductPage(p);return}go("#/");return}
+ if(state.route.type==="admin"){renderAdmin();return}\n if(state.route.type==="product"){const p=products.find(x=>x.id===state.route.id);if(p){renderProductPage(p);return}go("#/");return}
  if(state.route.type==="category"){renderCategoryPage(state.route.id);return}
  const shown=visibleProducts();
  const categoryProducts=categories.filter(c=>products.some(p=>p.category===c.id));
@@ -160,7 +184,8 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="admin-new"){state.adminEdit=null;render()}
  if(action==="admin-cancel"){state.adminEdit=null;render()}
  if(action==="admin-edit"){state.adminEdit=id;render()}
- if(action==="admin-delete"){const p=products.find(x=>x.id===id);if(p&&window.confirm(state.lang==="sq"?`A dëshiron ta fshish ${p.sq}?`:`Delete ${p.en}?`)){products=products.filter(x=>x.id!==id);state.cart=state.cart.filter(x=>x.id!==id);state.saved=state.saved.filter(x=>x!==id);persistProducts();persist();if(state.adminEdit===id)state.adminEdit=null;render()}}
+ if(action==="admin-delete"){const p=products.find(x=>x.id===id);if(p&&window.confirm(state.lang==="sq"?`A dëshiron ta fshish ${p.sq}?`:`Delete ${p.en}?`)){apiRequest(`/api/admin/products/${encodeURIComponent(id)}`,{method:"DELETE"}).then(()=>{products=products.filter(x=>x.id!==id);state.cart=state.cart.filter(x=>x.id!==id);state.saved=state.saved.filter(x=>x!==id);persist();if(state.adminEdit===id)state.adminEdit=null;renderAdmin()}).catch(e=>toast(e.message))}}
+ if(action==="admin-logout"){apiRequest("/api/auth/logout",{method:"POST"}).then(()=>{state.adminAuthenticated=false;state.adminEmail=null;state.csrfToken=null;state.adminEdit=null;products=seedProducts.map(p=>({...p,status:"active",stock:0}));renderAdmin()}).catch(e=>toast(e.message))}
  if(action==="admin-export"){const blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="nexio-products.json";a.click();URL.revokeObjectURL(url)}
  if(action==="catalog-page"){state.catalogPage=Number(button.dataset.page);render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
  if(action==="recommend-tab"){state.recCategory=id;state.recPage=0;render()}
@@ -186,9 +211,31 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="checkout"){const lines=state.cart.map(x=>{const p=products.find(p=>p.id===x.id);return p?`${p.brand} — ${productName(p)} × ${x.qty} — ${money(p.price*x.qty)}`:""}).filter(Boolean);const summary=`NEXIO TECH — ${state.lang==="sq"?"Kërkesë për ofertë":"Quote request"}\n\n${lines.join("\n")}\n\n${t("total")}: ${money(state.cart.reduce((sum,x)=>sum+(products.find(p=>p.id===x.id)?.price??0)*x.qty,0))}\n\n${t("checkoutNote")}`;if(navigator.clipboard?.writeText){navigator.clipboard.writeText(summary).then(()=>toast(t("requestCopied"))).catch(()=>toast(t("copyFailed")))}else{toast(t("copyFailed"))}}
 }
 app.addEventListener("click",event=>{const button=event.target.closest("[data-action]");if(button){if(button.dataset.action==="backdrop"&&button!==event.target)return;event.preventDefault();handleAction(button)}});
-app.addEventListener("submit",event=>{if(event.target.id==="admin-product-form"){event.preventDefault();const form=event.target,fd=new FormData(form),id=String(fd.get("sku")||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,"-");const editing=products.find(p=>p.id===state.adminEdit);if(!editing&&products.some(p=>p.id===id)){toast(state.lang==="sq"?"Ky ID ekziston tashmë.":"That SKU already exists.");return}const price=Number(fd.get("price")),oldRaw=fd.get("oldPrice"),oldPrice=oldRaw===""?null:Number(oldRaw);if(oldPrice!==null&&oldPrice<=price){toast(state.lang==="sq"?"Çmimi i vjetër duhet të jetë më i lartë.":"Old price must be higher than current price.");return}const item={...(editing||{}),id:editing?.id||id,brand:String(fd.get("brand")).trim(),category:String(fd.get("category")),sq:String(fd.get("sq")).trim(),en:String(fd.get("en")).trim(),price,oldPrice,image:String(fd.get("image")).trim(),stock:Math.max(0,Number(fd.get("stock")||0)),descriptionSq:String(fd.get("descriptionSq")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),featured:fd.has("featured"),newArrival:fd.has("newArrival"),status:String(fd.get("status")||"active"),label:oldPrice? (state.lang==="sq"?"OFERTË":"OFFER"):""};if(!item.id||!item.brand||!item.sq||!item.en||!item.image||!Number.isFinite(price)||price<0){toast(state.lang==="sq"?"Kontrollo fushat e detyrueshme.":"Please check the required fields.");return}if(editing)products=products.map(p=>p.id===editing.id?item:p);else products=[item,...products];persistProducts();state.adminEdit=null;state.adminQuery="";render();toast(state.lang==="sq"?"Produkti u ruajt në këtë shfletues.":"Product saved in this browser.")}else if(event.target.id==="search-form"){event.preventDefault();state.query=document.querySelector("#search-input").value.trim();render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}});
-app.addEventListener("input",event=>{if(event.target.id==="admin-search"){state.adminQuery=event.target.value;const cursor=event.target.selectionStart;const page=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery});app.innerHTML=page;const input=document.querySelector("#admin-search");input?.focus();input?.setSelectionRange(cursor,cursor)}else if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
+app.addEventListener("submit",async event=>{
+ if(event.target.id==="admin-login-form"){
+  event.preventDefault();const form=event.target,fd=new FormData(form);
+  const error=document.querySelector("#admin-login-error");if(error)error.textContent="";
+  try{const auth=await apiRequest("/api/auth/login",{method:"POST",body:JSON.stringify({email:fd.get("email"),password:fd.get("password")})});state.adminAuthenticated=true;state.adminEmail=auth.email;state.csrfToken=auth.csrfToken;products=await apiRequest("/api/admin/products");state.adminEdit=null;renderAdmin();}
+  catch(e){if(error)error.textContent=e.message;}
+ }else if(event.target.id==="admin-product-form"){
+  event.preventDefault();const form=event.target,fd=new FormData(form),editing=products.find(p=>p.id===state.adminEdit);
+  const id=String(fd.get("sku")||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,"-");
+  const price=Number(fd.get("price")),oldRaw=fd.get("oldPrice"),oldPrice=oldRaw===""?null:Number(oldRaw);
+  if(oldPrice!==null&&oldPrice<=price){toast(state.lang==="sq"?"Çmimi i vjetër duhet të jetë më i lartë.":"Old price must be higher than current price.");return;}
+  let image=String(fd.get("image")||"").trim();
+  try{
+   const imageFile=fd.get("imageFile");
+   if(imageFile&&imageFile.size){const upload=new FormData();upload.append("image",imageFile);const result=await apiRequest("/api/admin/uploads",{method:"POST",body:upload});image=result.url;}
+   const item={id:editing?.id||id,brand:String(fd.get("brand")).trim(),category:String(fd.get("category")),sq:String(fd.get("sq")).trim(),en:String(fd.get("en")).trim(),price,oldPrice,image,stock:Math.max(0,Number(fd.get("stock")||0)),descriptionSq:String(fd.get("descriptionSq")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),featured:fd.has("featured"),newArrival:fd.has("newArrival"),status:String(fd.get("status")||"active")};
+   if(!item.id||!item.brand||!item.sq||!item.en||!item.image||!Number.isFinite(price)||price<0){toast(state.lang==="sq"?"Kontrollo fushat e detyrueshme dhe foton.":"Check required fields and product image.");return;}
+   const saved=await apiRequest(editing?"/api/admin/products/"+encodeURIComponent(editing.id):"/api/admin/products",{method:editing?"PUT":"POST",body:JSON.stringify(item)});
+   products=editing?products.map(p=>p.id===editing.id?saved:p):[saved,...products];state.adminEdit=null;state.adminQuery="";renderAdmin();toast(state.lang==="sq"?"Produkti u ruajt në server.":"Product saved to the shared catalogue.");
+  }catch(e){toast(e.message);}
+ }else if(event.target.id==="search-form"){event.preventDefault();state.query=document.querySelector("#search-input").value.trim();render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"});}
+});
+app.addEventListener("input",event=>{if(event.target.id==="admin-search"){state.adminQuery=event.target.value;const cursor=event.target.selectionStart;const page=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail});app.innerHTML=page;const input=document.querySelector("#admin-search");input?.focus();input?.setSelectionRange(cursor,cursor)}else if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
 render();
+loadPublicProducts().then(()=>{if(routeFromHash().type!=="admin")render();});
 startBrandIntroLoop();
 
 let sectionRevealObserver;
