@@ -178,6 +178,13 @@ try {
     mimeType: "image/png",
     buffer: png
   });
+  const formValidity = await productForm.evaluate(form => ({
+    valid: form.checkValidity(),
+    invalid: [...form.elements].filter(element => !element.checkValidity()).map(element => ({
+      name: element.name, type: element.type, value: element.value, validationMessage: element.validationMessage
+    }))
+  }));
+  assert(formValidity.valid, "Product form is invalid before submission: " + JSON.stringify(formValidity.invalid));
   const uploadPromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST",
     { timeout: 10000 }
