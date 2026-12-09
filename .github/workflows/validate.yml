@@ -33,10 +33,11 @@ jobs:
           done
           curl -fsS http://127.0.0.1:4174/api/health
           product_id=$(curl -fsS http://127.0.0.1:4174/api/products | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s)[0].id))")
-          curl -fsS -c /tmp/nexio-cookies -H 'Content-Type: application/json' -d '{"email":"ci@example.com","password":"ci-test-password-long-enough-123"}' http://127.0.0.1:4174/api/auth/login >/tmp/nexio-auth.json
+          curl -fsS -D /tmp/nexio-auth-headers -H 'Content-Type: application/json' -d '{"email":"ci@example.com","password":"ci-test-password-long-enough-123"}' http://127.0.0.1:4174/api/auth/login >/tmp/nexio-auth.json
           csrf=$(node -e "console.log(require('/tmp/nexio-auth.json').csrfToken)")
+          session_cookie=$(sed -n 's/^set-cookie: nexio.sid=\\([^;]*\\).*/\\1/ip' /tmp/nexio-auth-headers | head -n 1)
           curl -fsS -H 'Content-Type: application/json' -d "{\\"customerName\\":\\"CI Customer\\",\\"email\\":\\"customer@example.com\\",\\"phone\\":\\"+38344123456\\",\\"city\\":\\"Prishtina\\",\\"items\\":[{\\"id\\":\\"$product_id\\",\\"qty\\":2}]}" http://127.0.0.1:4174/api/quote-requests >/tmp/nexio-request.json
           request_id=$(node -e "console.log(require('/tmp/nexio-request.json').reference)")
-          curl -fsS -b /tmp/nexio-cookies http://127.0.0.1:4174/api/admin/quote-requests | grep -q "$request_id"
-          curl -fsS -b /tmp/nexio-cookies -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"contacted"}' "http://127.0.0.1:4174/api/admin/quote-requests/$request_id"
+          curl -fsS -H "Cookie: nexio.sid=$session_cookie" http://127.0.0.1:4174/api/admin/quote-requests | grep -q "$request_id"
+          curl -fsS -H "Cookie: nexio.sid=$session_cookie" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"contacted"}' "http://127.0.0.1:4174/api/admin/quote-requests/$request_id"
           docker rm -f nexio-ci
