@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 
 const baseUrl = (process.env.NEXIO_TEST_URL || "http://127.0.0.1:4174").replace(/\/$/, "");
+const browserUrl = (process.env.NEXIO_BROWSER_URL || baseUrl).replace(/\/$/, "");
 const adminEmail = process.env.NEXIO_TEST_ADMIN_EMAIL || "ci@example.com";
 const adminPassword = process.env.NEXIO_TEST_ADMIN_PASSWORD || "ci-test-password-long-enough-123";
 const customerEmail = `qa-${Date.now()}@example.test`;
@@ -18,7 +19,8 @@ assert(Array.isArray(catalogue) && catalogue.length > 0, "The public catalogue i
 const expectedProduct = catalogue[0];
 
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, ignoreHTTPSErrors: true });
+const page = await context.newPage();
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
 page.on("response", response => {
@@ -29,7 +31,7 @@ page.on("response", response => {
 
 try {
   // Customer discovers a real catalogue item and opens its product page.
-  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.goto(browserUrl, { waitUntil: "domcontentloaded" });
   const firstProduct = page.locator(".product-card a.product-title-link").first();
   await firstProduct.waitFor({ state: "visible", timeout: 20000 });
   await firstProduct.click();
@@ -81,7 +83,7 @@ try {
 
   // Admin signs in and manages the customer's submitted quote.
   await page.locator(".modal-close").click();
-  await page.goto(`${baseUrl}/#/admin`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${browserUrl}/#/admin`, { waitUntil: "domcontentloaded" });
   await page.locator("#admin-login-form").waitFor({ state: "visible" });
   await page.locator("#admin-login-form input[name='email']").fill(adminEmail);
   await page.locator("#admin-login-form input[name='password']").fill(adminPassword);
