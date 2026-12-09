@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import os from "node:os";
@@ -27,7 +27,7 @@ let source;
 try{
  await mkdir(outputRoot,{recursive:true});
  if(assertInside(backupDir,uploadDir))throw new Error("Backup destination must not be inside the uploads directory.");
- await mkdir(backupDir,{recursive:false});
+ await mkdir(backupDir,{recursive:false,mode:0o700});
  source=new Database(sourceDb,{readonly:true,fileMustExist:true});
  assertIntegrity(source,"Source database");
  const databaseFile=path.join(backupDir,"nexio.sqlite");
@@ -38,7 +38,7 @@ try{
  verification.close();
  const uploadsFile=path.join(backupDir,"uploads.tar.gz");
  await execFileAsync("tar",["-czf",uploadsFile,"-C",uploadDir,"."]);
- await execFileAsync("tar",["-tzf",uploadsFile]);
+ await execFileAsync("tar",["-tzf",uploadsFile]);\n await chmod(uploadsFile,0o600);
  const [databaseStats,uploadsStats]=await Promise.all([stat(databaseFile),stat(uploadsFile)]);
  const manifest={
   generatedAt:new Date().toISOString(),
