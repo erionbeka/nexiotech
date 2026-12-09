@@ -185,6 +185,16 @@ try {
     }))
   }));
   assert(formValidity.valid, "Product form is invalid before submission: " + JSON.stringify(formValidity.invalid));
+  await productForm.evaluate(form => {
+    window.__nexioProductSubmit = null;
+    form.addEventListener("submit", event => {
+      const detail = { id: event.target.id, defaultPreventedAtCapture: event.defaultPrevented };
+      queueMicrotask(() => {
+        detail.defaultPreventedAfterDispatch = event.defaultPrevented;
+        window.__nexioProductSubmit = detail;
+      });
+    }, { capture: true, once: true });
+  });
   const uploadPromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST",
     { timeout: 10000 }
@@ -194,6 +204,10 @@ try {
     { timeout: 10000 }
   );
   await productForm.locator('button[type="submit"]').click();
+  const submitDiagnostic = await adminPage.evaluate(() => window.__nexioProductSubmit);
+  assert(submitDiagnostic?.defaultPreventedAfterDispatch === true,
+    "Product form submit was not intercepted: " + JSON.stringify(submitDiagnostic) +
+    "; current URL: " + location.href);
   const [uploadResponse, createResponse] = await Promise.all([uploadPromise, createPromise]);
   assert(uploadResponse.status() === 201, `Product image upload returned HTTP ${uploadResponse.status()}.`);
   assert(createResponse.status() === 201, `Product creation returned HTTP ${createResponse.status()}.`);
