@@ -1700,7 +1700,8 @@ html,body{background:#fff}
 
 /* Keep the search field on the true horizontal centreline of the header. */
 @media (min-width: 1001px) {
-  .header-main.container {
+  .header-main {
+    display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(420px, 620px) minmax(0, 1fr);
     column-gap: 28px;
   }
@@ -1717,8 +1718,9 @@ html,body{background:#fff}
   }
 }
 @media (min-width: 761px) and (max-width: 1000px) {
-  .header-main.container {
-    grid-template-columns: minmax(145px, 1fr) minmax(220px, 1.2fr) minmax(175px, 1fr);
+  .header-main {
+    display: grid;
+    grid-template-columns: minmax(175px, 1fr) minmax(220px, 1.2fr) minmax(175px, 1fr);
     column-gap: 12px;
   }
   .header-main > .search-box {
