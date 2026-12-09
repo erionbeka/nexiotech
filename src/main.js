@@ -142,7 +142,8 @@ function render(){
  ensureBackToTop();
  document.documentElement.lang=state.lang;
  state.route=routeFromHash();
- if(state.route.type==="admin"){renderAdmin();return}\n if(state.route.type==="product"){const p=products.find(x=>x.id===state.route.id);if(p){renderProductPage(p);return}go("#/");return}
+ if(state.route.type==="admin"){renderAdmin();return}
+ if(state.route.type==="product"){const p=products.find(x=>x.id===state.route.id);if(p){renderProductPage(p);return}go("#/");return}
  if(state.route.type==="category"){renderCategoryPage(state.route.id);return}
  const shown=visibleProducts();
  const categoryProducts=categories.filter(c=>products.some(p=>p.category===c.id));
