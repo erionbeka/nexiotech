@@ -15,10 +15,9 @@ const firstPassword="first-ci-password-12345";
 const secondPassword="second-ci-password-67890";
 
 function run(password){
- const result=spawnSync(process.execPath,[script],{
+ const result=spawnSync(process.execPath,[script,"--non-interactive"],{
   cwd:os.tmpdir(),
-  env:{...process.env,DATA_DIR:tempDir},
-  input:email+"\n"+password+"\n",
+  env:{...process.env,DATA_DIR:tempDir,NEXIO_ADMIN_EMAIL:email,NEXIO_ADMIN_PASSWORD:password},
   encoding:"utf8"
  });
  assert.equal(result.status,0,result.stderr||result.stdout);
