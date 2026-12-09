@@ -44,8 +44,8 @@ function getBanners(){return [
 ]}
 
 function renderBrandIntro(){
- const positions=[[-260,-180,-116,-104,.02],[230,-210,-116,-42,.12],[-280,40,-116,20,.22],[270,170,-116,82,.32],[-210,230,-68,-62,.08],[220,-90,-22,-20,.18],[-40,-250,24,20,.28],[260,40,68,62,.38],[-150,170,116,-104,.14],[120,260,116,-42,.24],[-280,-90,116,20,.34],[170,-240,116,82,.44]];
- const objects=products.slice(0,positions.length).map((p,i)=>{const [sx,sy,ex,ey,delay]=positions[i];return `<span class="brand-tech-object" style="--sx:${sx}px;--sy:${sy}px;--ex:${ex}px;--ey:${ey}px;--delay:${delay}s"><img src="${safe(p.image)}" alt="" loading="eager"></span>`}).join("");
+ const positions=[[-260,-180,-116,-104,-180,-30,.02],[230,-210,-116,-42,80,-160,.12],[-280,40,-116,20,-180,130,.22],[270,170,-116,82,160,150,.32],[-210,230,-68,-62,-40,190,.08],[220,-90,-22,-20,190,40,.18],[-40,-250,24,20,-120,-190,.28],[260,40,68,62,190,-80,.38],[-150,170,116,-104,-160,130,.14],[120,260,116,-42,120,180,.24],[-280,-90,116,20,-190,-100,.34],[170,-240,116,82,130,-190,.44]];
+ const objects=products.slice(0,positions.length).map((p,i)=>{const [sx,sy,ex,ey,ox,oy,delay]=positions[i];return `<span class="brand-tech-object" style="--sx:${sx}px;--sy:${sy}px;--ex:${ex}px;--ey:${ey}px;--ox:${ox}px;--oy:${oy}px;--delay:${delay}s"><img src="${safe(p.image)}" alt="" loading="eager"></span>`}).join("");
  return `<div class="brand-intro ${brandIntroPlayed?"is-static":"is-playing"}" aria-label="Nexio Tech brand animation"><div class="brand-intro-glow"></div><div class="brand-intro-orbit brand-intro-orbit-a"></div><div class="brand-intro-orbit brand-intro-orbit-b"></div><div class="brand-intro-objects">${objects}</div><div class="brand-intro-lockup"><span class="brand-intro-n">N</span><span class="brand-intro-wordmark">exio Tech</span></div><span class="brand-intro-caption">TECHNOLOGY IN MOTION</span></div>`;
 }
 
