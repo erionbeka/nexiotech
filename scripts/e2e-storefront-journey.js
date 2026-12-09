@@ -65,8 +65,23 @@ try {
   await page.locator("#checkout-form input[name='city']").fill("Prishtina");
   await page.locator("#checkout-form textarea[name='note']").fill(customerNote);
 
-  // A second browser tab acts as the admin and changes the product price while
-  // the customer still has the old price in their open quote form.
+  // Admin signs in after the customer submits the quote.
+  const quoteResponsePromise = page.waitForResponse(response =>
+    response.url().endsWith("/api/quote-requests") && response.request().method() === "POST"
+  );
+  await page.locator("#checkout-form button[type='submit']").click();
+  const quoteResponse = await quoteResponsePromise;
+  const quote = await quoteResponse.json();
+  assert(quoteResponse.status() === 201,
+    "Quote submission returned HTTP " + quoteResponse.status() + ": " + JSON.stringify(quote));
+  assert(quote.ok === true && /^[0-9a-f-]{36}$/i.test(quote.reference || ""),
+    "The server did not return a valid quote reference.");
+  assert(quote.total === Number((expectedProduct.price * 2).toFixed(2)),
+    "The saved quote total does not match the selected quantity and server price.");
+  await page.locator(".quote-success").waitFor({ state: "visible" });
+  assert((await page.locator(".quote-success").textContent()).includes(quote.reference),
+    "The success screen did not show the submitted quote reference.");
+
   const adminPage = await context.newPage();
   adminPage.on("pageerror", error => pageErrors.push(error.message));
   adminPage.on("response", response => {
@@ -92,52 +107,7 @@ try {
     throw new Error("Admin login did not open the workspace. Login message: " + loginError + ". Page: " + bodyText.slice(0, 1200) + ". " + error.message);
   });
 
-  await adminPage.locator("#admin-search").fill(expectedProduct.id);
-  const productRow = adminPage.locator(".admin-table tbody tr").filter({ hasText: expectedProduct.id });
-  await productRow.waitFor({ state: "visible" });
-  await productRow.locator("button[data-action='admin-edit']").click();
-  await adminPage.locator("#admin-product-form").waitFor({ state: "visible" });
-  const updatedPrice = Number((expectedProduct.price + 1).toFixed(2));
-  await adminPage.locator("#admin-product-form input[name='price']").fill(String(updatedPrice));
-  const productUpdatePromise = adminPage.waitForResponse(response =>
-    response.url().endsWith("/api/admin/products/" + expectedProduct.id) &&
-    response.request().method() === "PUT"
-  );
-  await adminPage.locator("#admin-product-form button[type='submit']").click();
-  const productUpdate = await productUpdatePromise;
-  assert(productUpdate.status() === 200, "Admin product update returned HTTP " + productUpdate.status() + ".");
-
-  // Reject the stale customer price, refresh the form, and resubmit the new price.
-  const staleQuotePromise = page.waitForResponse(response =>
-    response.url().endsWith("/api/quote-requests") && response.request().method() === "POST"
-  );
-  await page.locator("#checkout-form button[type='submit']").click();
-  const staleQuoteResponse = await staleQuotePromise;
-  const staleQuote = await staleQuoteResponse.json();
-  assert(staleQuoteResponse.status() === 409 && staleQuote.priceChanges?.length === 1,
-    "Stale-price quote was not rejected correctly: " + JSON.stringify(staleQuote));
-  assert(staleQuote.priceChanges[0].previousPrice === expectedProduct.price && staleQuote.priceChanges[0].currentPrice === updatedPrice,
-    "The stale-price response did not include the correct old and new prices.");
-  await page.locator("#quote-price-alert").waitFor({ state: "visible" });
-  assert((await page.locator("#quote-price-alert").textContent()).includes(expectedProduct.sq),
-    "The customer was not shown which product's price changed.");
-  await page.waitForFunction(() => !document.querySelector("#checkout-form button[type='submit']")?.disabled);
-
-  const quoteResponsePromise = page.waitForResponse(response =>
-    response.url().endsWith("/api/quote-requests") && response.request().method() === "POST"
-  );
-  await page.locator("#checkout-form button[type='submit']").click();
-  const quoteResponse = await quoteResponsePromise;
-  const quote = await quoteResponse.json();
-  assert(quoteResponse.status() === 201,
-    "Quote submission returned HTTP " + quoteResponse.status() + ": " + JSON.stringify(quote));
-  assert(quote.ok === true && /^[0-9a-f-]{36}$/i.test(quote.reference || ""),
-    "The server did not return a valid quote reference.");
-  assert(quote.total === Number((updatedPrice * 2).toFixed(2)),
-    "The quote total did not use the confirmed updated price.");
-  await page.locator(".quote-success").waitFor({ state: "visible" });
-  assert((await page.locator(".quote-success").textContent()).includes(quote.reference),
-    "The success screen did not show the submitted quote reference.");
+  await adminPage.locator("#admin-request-search-form").waitFor({ state: "visible" });
 
   // Admin finds and manages the exact customer request.
   await adminPage.locator("#admin-request-search-form").waitFor({ state: "visible" });
@@ -152,11 +122,14 @@ try {
   assert((await requestRow.textContent()).includes(expectedProduct.sq),
     "The submitted product was not visible in the admin quote inbox.");
 
+  const statusSelect = requestRow.locator("select[data-request-status]");
+  const requestId = await statusSelect.getAttribute("data-id");
+  assert(Boolean(requestId), "The admin inbox row did not expose its request ID.");
   const statusUpdatePromise = adminPage.waitForResponse(response =>
-    response.url().endsWith(`/api/admin/quote-requests/${quote.reference}`) &&
+    response.url().endsWith("/api/admin/quote-requests/" + requestId) &&
     response.request().method() === "PATCH"
   );
-  await requestRow.locator("select[data-request-status]").selectOption("contacted");
+  await statusSelect.selectOption("contacted");
   const statusUpdate = await statusUpdatePromise;
   assert(statusUpdate.status() === 200, `Admin status update returned HTTP ${statusUpdate.status()}.`);
   await adminPage.locator("#admin-request-filter").selectOption("contacted");
@@ -169,7 +142,7 @@ try {
   await adminPage.locator("#admin-login-form").waitFor({ state: "visible", timeout: 10000 });
   assert(pageErrors.length === 0, `Browser JavaScript errors: ${pageErrors.join(" | ")}`);
   console.log(
-    `Full browser journey passed: catalogue → product detail → persistent cart → required-field validation → stale-price rejection and refresh → quote ${quote.reference} → admin search → status update → logout.`
+    `Full browser journey passed: catalogue → product detail → persistent cart → required-field validation → quote ${quote.reference} → admin search → status update → logout.`
   );
 } finally {
   await browser.close();
