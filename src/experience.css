@@ -2076,7 +2076,7 @@ html,body{font-family:"Inter",sans-serif}
  .product-gallery-main{height:420px!important}
  .product-purchase-panel h1{font-size:28px!important}
 }
-@media(max-width:680px){
+@media(max-width:760px){
  .product-page.container{width:calc(100% - 28px);padding-top:18px}
  .product-page .breadcrumbs{margin-bottom:18px}
  .product-detail-layout{grid-template-columns:1fr;gap:20px}
