@@ -546,3 +546,77 @@ body { font-size: 15px; line-height: 1.6; color: var(--nexio-ink); }
   .footer-grid { gap: 22px; }
   .footer-grid p, .footer-grid a:not(.brand-lockup) { font-size: 11px; }
 }
+
+
+/* Nexio marketplace layout: familiar retail hierarchy, original brand styling. */
+.announcement { background:#15191f; color:#fff; }
+.announcement-inner { min-height:34px; font-size:12px; }
+.header-main.container { min-height:76px; display:grid; grid-template-columns:190px minmax(260px,1fr) auto; gap:34px; align-items:center; }
+.main-nav { background:#fff; border-top:1px solid #eceef1; }
+.main-nav .nav-inner { min-height:48px; display:flex; align-items:center; gap:34px; }
+.main-nav a { font-size:13px; font-weight:700; color:#242831; }
+.main-nav a:hover { color:var(--orange); }
+.category-nav { background:#f7f8fa; border-top:1px solid #eceef1; border-bottom:1px solid #e7e9ed; }
+.category-nav-inner { min-height:54px; display:flex; align-items:center; justify-content:space-between; gap:16px; overflow-x:auto; scrollbar-width:none; }
+.category-nav-inner::-webkit-scrollbar { display:none; }
+.category-nav-inner button { flex:0 0 auto; border:0; background:transparent; padding:12px 0; color:#303640; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; }
+.category-nav-inner button:hover { color:var(--orange); }
+.retail-hero { position:relative; height:390px; margin-top:22px; overflow:hidden; border-radius:10px; background:#151a23; color:white; isolation:isolate; }
+.retail-hero-image { position:absolute; inset:0; z-index:-1; background-position:center right; background-size:cover; transition:background-image .35s ease; }
+.retail-hero-copy { position:relative; z-index:1; width:min(590px,58%); padding:62px 0 56px 6%; }
+.retail-hero-copy .eyebrow { color:#ffb36e; font-size:11px; font-weight:800; letter-spacing:2px; }
+.retail-hero-copy h1 { max-width:570px; margin:16px 0; color:#fff; font:800 clamp(34px,4vw,52px)/1.08 Manrope,sans-serif; letter-spacing:-1.8px; }
+.retail-hero-copy p { max-width:480px; margin:0 0 24px; color:#e0e4eb; font-size:16px; line-height:1.65; }
+.retail-hero-copy .button { min-height:48px; padding:14px 22px; }
+.retail-hero-controls { position:absolute; z-index:2; bottom:22px; left:6%; display:flex; align-items:center; gap:10px; }
+.retail-hero-controls>button:not(.banner-dot) { width:30px; height:30px; border:1px solid #ffffff66; border-radius:50%; color:#fff; background:#ffffff18; font-size:22px; cursor:pointer; }
+.banner-dot { width:8px; height:8px; border:0; border-radius:99px; padding:0; background:#ffffff70; cursor:pointer; transition:width .2s ease,background .2s ease; }
+.banner-dot.active { width:25px; background:#fff; }
+.retail-hero-count { position:absolute; right:24px; bottom:23px; color:#ffffffb8; font-size:11px; letter-spacing:1.5px; }
+.retail-benefits { margin-top:20px; margin-bottom:16px; padding:18px 0; border-bottom:1px solid #e9ebef; }
+.retail-benefits .benefit { padding:10px 18px; }
+.retail-benefits .benefit strong { font-size:13px; font-weight:800; }
+.retail-benefits .benefit small { color:#737a85; font-size:11px; }
+.shop-categories { padding-top:38px; }
+.shop-section { padding-top:42px; }
+.all-products { padding-top:46px; }
+#recommended .shop-section { padding-top:40px; }
+#gift-card { scroll-margin-top:24px; }
+@media(max-width:900px) {
+ .header-main.container { grid-template-columns:150px minmax(180px,1fr) auto; gap:16px; }
+ .main-nav .nav-inner { gap:22px; }
+ .category-nav-inner { justify-content:flex-start; }
+ .retail-hero { height:350px; }
+ .retail-hero-copy { width:68%; padding-top:52px; }
+}
+@media(max-width:680px) {
+ .announcement-inner { gap:8px; }
+ .announcement-inner strong { display:none; }
+ .header-main.container { width:calc(100% - 30px); min-height:68px; grid-template-columns:auto 1fr auto; gap:10px; }
+ .header-main .brand-lockup { font-size:19px; }
+ .header-actions { gap:8px; }
+ .header-action small { display:none; }
+ .search-box { height:42px; }
+ .search-box input { min-width:0; font-size:12px; padding:0 10px; }
+ .main-nav .nav-inner { min-height:44px; gap:22px; overflow-x:auto; scrollbar-width:none; }
+ .main-nav a { flex:0 0 auto; font-size:12px; }
+ .category-nav-inner { min-height:48px; gap:20px; }
+ .category-nav-inner button { font-size:11px; }
+ .retail-hero { height:330px; margin-top:14px; border-radius:7px; }
+ .retail-hero-image { background-position:62% center; }
+ .retail-hero-copy { width:86%; padding:34px 18px 54px 22px; }
+ .retail-hero-copy h1 { max-width:420px; font-size:32px; letter-spacing:-1.1px; }
+ .retail-hero-copy p { max-width:340px; font-size:13px; line-height:1.55; }
+ .retail-hero-copy .eyebrow { font-size:9px; }
+ .retail-hero-controls { left:22px; bottom:17px; }
+ .retail-hero-count { right:14px; bottom:20px; font-size:9px; }
+ .retail-benefits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:10px 0; }
+ .retail-benefits .benefit { padding:11px 8px; }
+ .retail-benefits .benefit strong { font-size:11px; }
+ .retail-benefits .benefit small { font-size:10px; }
+ .shop-categories { padding-top:28px; }
+ .shop-section { padding-top:32px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .retail-hero-image,.banner-dot { transition:none; }
+}
