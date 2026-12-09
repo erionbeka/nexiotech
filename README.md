@@ -27,7 +27,8 @@ Vite runs on port 5173; the API runs on port 4174.
 
 ```bash
 cp .env.example .env
-# Set SESSION_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD in .env.
+# Generate a secret, then set SESSION_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD in .env.
+# Example: openssl rand -base64 48
 docker compose up -d --build
 ```
 
