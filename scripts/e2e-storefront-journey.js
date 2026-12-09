@@ -211,18 +211,22 @@ try {
 
   // Archive hides it from the public catalogue; Restore makes it visible again.
   const productRow = adminPage.locator(".admin-list-panel tbody tr").filter({ hasText: qaSku });
-  await productRow.locator('button[data-action="admin-toggle-status"]').click();
-  await adminPage.waitForResponse(response =>
+  const archivePromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/products/" + qaSku) && response.request().method() === "PUT"
   );
+  await productRow.locator('button[data-action="admin-toggle-status"]').click();
+  const archiveResponse = await archivePromise;
+  assert(archiveResponse.status() === 200, `Product archive returned HTTP ${archiveResponse.status()}.`);
   let publicProducts = await adminPage.evaluate(async () => (await fetch("/api/products")).json());
   assert(!publicProducts.some(product => product.id === qaSku), "An archived product remained visible in the public catalogue.");
 
-  await adminPage.locator(".admin-list-panel tbody tr").filter({ hasText: qaSku })
-    .locator('button[data-action="admin-toggle-status"]').click();
-  await adminPage.waitForResponse(response =>
+  const restorePromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/products/" + qaSku) && response.request().method() === "PUT"
   );
+  await adminPage.locator(".admin-list-panel tbody tr").filter({ hasText: qaSku })
+    .locator('button[data-action="admin-toggle-status"]').click();
+  const restoreResponse = await restorePromise;
+  assert(restoreResponse.status() === 200, `Product restore returned HTTP ${restoreResponse.status()}.`);
   publicProducts = await adminPage.evaluate(async () => (await fetch("/api/products")).json());
   assert(publicProducts.some(product => product.id === qaSku), "A restored product did not return to the public catalogue.");
 
