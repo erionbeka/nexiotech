@@ -170,7 +170,7 @@ try {
   assert(await productForm.isVisible(), "The product form closed after an invalid image upload.");
 
   // A real PNG is uploaded and then attached to the new database product.
-  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j8ioAAAAASUVORK5CYII=", "base64");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGO8E2DEwMDAxMDAwMDAAAARPAFiWJ3kmQAAAABJRU5ErkJggg==", "base64");
   await productForm.locator('input[name="imageFile"]').setInputFiles({
     name: "qa-product.png",
     mimeType: "image/png",
@@ -192,6 +192,14 @@ try {
   assert(createdProduct.image.startsWith("/uploads/"), "The created product did not reference the uploaded image.");
   const uploadedImageResponse = await adminPage.request.get(browserUrl + createdProduct.image);
   assert(uploadedImageResponse.status() === 200, "The uploaded product image could not be served back.");
+  assert(uploadedImageResponse.headers()["content-type"]?.includes("image/png"), "The uploaded image was not served as PNG.");
+  const imageDecoded = await adminPage.evaluate(url => new Promise(resolve => {
+    const image = new Image();
+    image.onload = () => resolve(image.naturalWidth === 2 && image.naturalHeight === 2);
+    image.onerror = () => resolve(false);
+    image.src = url;
+  }), createdProduct.image);
+  assert(imageDecoded, "The uploaded PNG could not be decoded by the browser.");
 
   // Search and edit the saved listing; verify the updated value through the actual API response.
   await adminPage.locator("#admin-search").fill(qaSku);
