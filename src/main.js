@@ -212,6 +212,14 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="checkout"){state.modal={type:"checkout"};render()}
 }
 app.addEventListener("click",event=>{const button=event.target.closest("[data-action]");if(button){if(button.dataset.action==="backdrop"&&button!==event.target)return;event.preventDefault();handleAction(button)}});
+app.addEventListener("change",event=>{
+ const select=event.target.closest("[data-request-status]");
+ if(!select)return;
+ const {id}=select.dataset,status=select.value;
+ apiRequest("/api/admin/quote-requests/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status})})
+  .then(()=>{const row=state.adminRequests.find(x=>x.id===id);if(row)row.status=status;toast(state.lang==="sq"?"Statusi u përditësua.":"Request status updated.")})
+  .catch(error=>{toast(error.message);renderAdmin()});
+});
 app.addEventListener("submit",async event=>{
  if(event.target.id==="admin-login-form"){
   event.preventDefault();const form=event.target,fd=new FormData(form);
