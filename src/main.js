@@ -58,7 +58,6 @@ async function handleAdminProductSubmit(event){
 function renderAdmin(){
  app.innerHTML=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail,requests:state.adminRequests,requestTotal:state.adminRequestTotal,requestQuery:state.adminRequestQuery,requestStatus:state.adminRequestStatus,requestOffset:state.adminRequestOffset,requestLimit:state.adminRequestLimit});
  const productForm=app.querySelector("#admin-product-form");
- if(productForm)productForm.addEventListener("submit",handleAdminProductSubmit);
  if(!state.adminReady){state.adminReady=true;loadAdmin();}
 }
 function persist(){localStorage.setItem("nexio-cart",JSON.stringify(state.cart));localStorage.setItem("nexio-saved",JSON.stringify(state.saved))}
@@ -269,7 +268,9 @@ app.addEventListener("change",event=>{
   .catch(error=>{toast(error.message);renderAdmin()});
 });
 document.addEventListener("submit",async event=>{
- if(event.target.id==="admin-request-search-form"){
+ if(event.target.id==="admin-product-form"){
+  await handleAdminProductSubmit(event);
+ }else if(event.target.id==="admin-request-search-form"){
   event.preventDefault();state.adminRequestQuery=String(new FormData(event.target).get("q")||"").trim();state.adminRequestOffset=0;
   try{await loadAdminRequests();renderAdmin();}catch(error){toast(error.message);}
  }else if(event.target.id==="admin-login-form"){
