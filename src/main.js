@@ -20,7 +20,6 @@ function productCard(p){
    ${badge?`<span class="product-label ${p.oldPrice?"is-sale":""}">${safe(badge)}</span>`:""}
    <button class="save-button ${saved?"is-saved":""}" data-action="save" data-id="${p.id}" aria-label="${state.lang==="sq"?"Ruaj produktin":"Save product"}" title="${state.lang==="sq"?"Ruaj produktin":"Save product"}">${saved?"♥":"♡"}</button>
    <img src="${safe(p.image)}" alt="${safe(productName(p))}" loading="lazy">
-   <span class="product-image-index">${p.brand}</span>
   </div>
   <div class="product-info">
    <div class="product-meta"><span class="product-brand">${safe(p.brand)}</span><span class="product-category">${safe(category)}</span></div>
