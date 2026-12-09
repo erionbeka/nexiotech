@@ -37,7 +37,8 @@ jobs:
           catalogue=$(curl -fsS http://127.0.0.1:4174/api/products)
           product_id=$(printf '%s' "$catalogue" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s)[0].id))")
           product_price=$(printf '%s' "$catalogue" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(String(JSON.parse(s)[0].price)))")
-          stale_payload=$(printf '{"customerName":"CI Customer","email":"customer@example.com","phone":"+38344123456","city":"Prishtina","items":[{"id":"%s","qty":1,"expectedUnitPrice":0}]}' "$product_id")
+          stale_price=$(node -e "console.log(Number(process.argv[1])+1)" "$product_price")
+          stale_payload=$(printf '{"customerName":"CI Customer","email":"customer@example.com","phone":"+38344123456","city":"Prishtina","items":[{"id":"%s","qty":1,"expectedUnitPrice":%s}]}' "$product_id" "$stale_price")
           test "$(curl -s -o /tmp/nexio-stale-price.json -w '%{http_code}' -H 'Content-Type: application/json' -d "$stale_payload" http://127.0.0.1:4174/api/quote-requests)" = "409"
           grep -q 'priceChanges' /tmp/nexio-stale-price.json
           curl -fsS -D /tmp/nexio-auth-headers -H 'X-Forwarded-Proto: https' -H 'Content-Type: application/json' -d '{"email":"ci@example.com","password":"ci-test-password-long-enough-123"}' http://127.0.0.1:4174/api/auth/login >/tmp/nexio-auth.json
