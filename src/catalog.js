@@ -12,9 +12,11 @@ export const categories = [
   { id:"power", icon:"ϟ", sq:"Energji & UPS", en:"Power & UPS" },
   { id:"safety", icon:"⬡", sq:"Siguri në punë", en:"Workplace safety" },
   { id:"accessories", icon:"⌗", sq:"Kabllo & aksesorë", en:"Cables & accessories" },
-  { id:"home", icon:"⌂", sq:"Shtëpi & lifestyle", en:"Home & lifestyle" }
-];
+  { id:"home", icon:"⌂", sq:"Shtëpi & lifestyle", en:"Home & lifestyle" },
+  { id:"tv-photo", icon:"▣", sq:"TV, audio & foto", en:"TV, audio & photo" },
+  { id:"components", icon:"▤", sq:"Pjesë për kompjuter", en:"PC components" }
 
+];
 // Sector groupings help visitors shop by the job they need technology to do.
 export const industrySolutions = [
   { id:"retail", icon:"▦", sq:"Dyqane & butikë", en:"Retail & fashion stores", sqText:"POS, skanerë barkodesh, printerë faturash, kamera dhe rrjet për dyqane.", enText:"POS terminals, barcode scanners, receipt printers, cameras and reliable store networking.", categories:["retail","printing","security","network","office"] },
@@ -81,5 +83,13 @@ export const products = [
   { id:"nx-048", brand:"Brother", category:"printing", sq:"Printer lazer për ekipe pune", en:"Laser printer for work teams", price:229, oldPrice:null, image:"https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?w=900", label:"", featured:true, newArrival:true },
   { id:"nx-049", brand:"Dell", category:"computers", sq:"Workstation për dizajn dhe inxhinieri", en:"Workstation for design and engineering", price:1399, oldPrice:1499, image:"https://images.unsplash.com/photo-1587831990711-23ca6441447b?w=900", label:"−7%", featured:true },
   { id:"nx-050", brand:"Jabra", category:"audio", sq:"Kufje profesionale për thirrje", en:"Professional headset for calls", price:129, oldPrice:null, image:"https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=900", label:"", featured:false }
-
+,
+  { id:"nx-051", brand:"MSI", category:"components", sq:"Kartelë grafike për gaming dhe krijimtari", en:"Graphics card for gaming and creative work", price:649, oldPrice:729, image:"https://images.unsplash.com/photo-1591488320449-011701bb6704?w=900", label:"−11%", featured:true, newArrival:true },
+  { id:"nx-052", brand:"AMD", category:"components", sq:"Procesor desktop për workstation", en:"Desktop processor for workstation builds", price:289, oldPrice:null, image:"https://images.unsplash.com/photo-1555617981-dac3880eac6e?w=900", label:"", featured:true },
+  { id:"nx-053", brand:"Kingston", category:"components", sq:"Memorie RAM DDR5 për kompjuter", en:"DDR5 memory for desktop computers", price:119, oldPrice:null, image:"https://images.unsplash.com/photo-1562976540-1502c2145186?w=900", label:"", featured:false },
+  { id:"nx-054", brand:"Samsung", category:"components", sq:"SSD NVMe për ruajtje të shpejtë", en:"NVMe SSD for fast storage", price:139, oldPrice:159, image:"https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?w=900", label:"−13%", featured:true },
+  { id:"nx-055", brand:"ASUS", category:"components", sq:"Pllakë amë për PC profesional", en:"Motherboard for professional PC builds", price:219, oldPrice:null, image:"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=900", label:"", featured:false },
+  { id:"nx-056", brand:"LG", category:"tv-photo", sq:"Televizor 4K për shtëpi dhe prezantime", en:"4K television for home and presentations", price:599, oldPrice:699, image:"https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=900", label:"−14%", featured:true, newArrival:true },
+  { id:"nx-057", brand:"Canon", category:"tv-photo", sq:"Kamerë mirrorless për foto dhe video", en:"Mirrorless camera for photo and video", price:899, oldPrice:null, image:"https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=900", label:"", featured:true },
+  { id:"nx-058", brand:"DJI", category:"tv-photo", sq:"Kamerë kompakte për krijues përmbajtjeje", en:"Compact camera for content creators", price:429, oldPrice:null, image:"https://images.unsplash.com/photo-1510127034890-1e589b679a8b?w=900", label:"", featured:false, newArrival:true }
 ];
