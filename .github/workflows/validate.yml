@@ -22,3 +22,15 @@ jobs:
         run: npm run check
       - name: Build production bundle
         run: npm run build
+      - name: Build Docker image
+        run: docker build -t nexio-tech:ci .
+      - name: Smoke-test container health and public catalogue
+        run: |
+          docker run -d --name nexio-ci -p 4174:4174 -e NODE_ENV=production -e SESSION_SECRET=ci-test-secret-that-is-at-least-32-characters -e ADMIN_EMAIL=ci@example.com -e ADMIN_PASSWORD=ci-test-password-long-enough-123 nexio-tech:ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4174/api/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:4174/api/health
+          curl -fsS http://127.0.0.1:4174/api/products >/dev/null
+          docker rm -f nexio-ci
