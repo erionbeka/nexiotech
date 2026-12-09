@@ -168,10 +168,27 @@ try {
     }))
   }));
   assert(formValidity.valid, "Product form is blocked by browser validation: " + JSON.stringify(formValidity.invalid));
+  const submitDiagnostics = await productForm.evaluate(form => {
+    const app = document.querySelector("#app");
+    return {
+      formId: form.id,
+      connected: form.isConnected,
+      insideApp: Boolean(app && app.contains(form)),
+      submitHandlerTarget: form.outerHTML.includes('type="submit"')
+    };
+  });
+  assert(submitDiagnostics.connected && submitDiagnostics.insideApp && submitDiagnostics.submitHandlerTarget,
+    "Product form is not connected to the expected app submit handler: " + JSON.stringify(submitDiagnostics));
+  await productForm.evaluate(form => {
+    window.__nexioProductSubmitObserved = false;
+    form.addEventListener("submit", () => { window.__nexioProductSubmitObserved = true; }, { once: true });
+  });
   const rejectedUploadPromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST"
   );
   await productForm.evaluate(form => form.requestSubmit());
+  const submitObserved = await adminPage.evaluate(() => window.__nexioProductSubmitObserved);
+  assert(submitObserved, "Native requestSubmit() did not dispatch a submit event on the product form.");
   const rejectedUpload = await rejectedUploadPromise;
   assert(rejectedUpload.status() === 415, `Invalid image upload returned HTTP ${rejectedUpload.status()}.`);
   assert(await productForm.isVisible(), "The product form closed after an invalid image upload.");
