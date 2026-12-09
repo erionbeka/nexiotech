@@ -158,12 +158,17 @@ try {
   // Exercise server-side image validation directly through the authenticated browser session.
   // Keeping this separate from the form journey prevents a failed UI submission from masking the
   // actual validation result with an unhandled waitForResponse rejection.
-  const invalidUploadStatus = await adminPage.evaluate(async () => {
+  const invalidUploadStatus = await adminPage.evaluate(async csrfToken => {
     const form = new FormData();
     form.append("image", new Blob(["this is not a real image"], { type: "image/png" }), "not-an-image.png");
-    const response = await fetch("/api/admin/uploads", { method: "POST", body: form, credentials: "same-origin" });
+    const response = await fetch("/api/admin/uploads", {
+      method: "POST",
+      body: form,
+      credentials: "same-origin",
+      headers: { "X-CSRF-Token": csrfToken }
+    });
     return response.status;
-  });
+  }, loginPayload.csrfToken);
   assert(invalidUploadStatus === 415, `Invalid image upload returned HTTP ${invalidUploadStatus}.`);
 
   // A real PNG is uploaded and then attached to the new database product.
