@@ -184,7 +184,7 @@ app.post("/api/quote-requests",quoteLimiter,(req,res)=>{
   const city=String(body.city||"").trim().slice(0,100);
   const note=String(body.note||"").trim().slice(0,1500);
   const incoming=Array.isArray(body.items)?body.items:[];
-  if(customerName.length<2||!/^\\S+@\\S+\\.\\S+$/.test(email)||phone.length<5||city.length<2)throw new Error("Enter your name, valid email, phone number and city.");
+  if(customerName.length<2||!/^\S+@\S+\.\S+$/.test(email)||phone.length<5||city.length<2)throw new Error("Enter your name, valid email, phone number and city.");
   if(!incoming.length||incoming.length>50)throw new Error("Your request must contain between 1 and 50 products.");
   const getProduct=db.prepare("SELECT id,brand,sq,en,price,status FROM products WHERE id=?");
   const items=[],seen=new Set();let total=0;
