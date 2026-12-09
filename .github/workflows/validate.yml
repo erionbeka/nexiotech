@@ -22,3 +22,23 @@ jobs:
         run: npm run check
       - name: Build production bundle
         run: npm run build
+      - name: Build Docker image
+        run: docker build -t nexio-tech:ci .
+      - name: Smoke-test container health and public catalogue
+        run: |
+          docker run -d --name nexio-ci -p 4174:4174 -e NODE_ENV=production -e SESSION_SECRET=ci-test-secret-that-is-at-least-32-characters -e ADMIN_EMAIL=ci@example.com -e ADMIN_PASSWORD=ci-test-password-long-enough-123 nexio-tech:ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4174/api/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:4174/api/health
+          product_id=$(curl -fsS http://127.0.0.1:4174/api/products | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s)[0].id))")
+          curl -fsS -D /tmp/nexio-auth-headers -H 'X-Forwarded-Proto: https' -H 'Content-Type: application/json' -d '{"email":"ci@example.com","password":"ci-test-password-long-enough-123"}' http://127.0.0.1:4174/api/auth/login >/tmp/nexio-auth.json
+          csrf=$(node -e "console.log(require('/tmp/nexio-auth.json').csrfToken)")
+          session_cookie=$(node -e "const h=require('fs').readFileSync('/tmp/nexio-auth-headers','utf8');const m=h.match(/set-cookie: nexio.sid=([^;]+)/i);process.stdout.write(m?.[1]||'')")
+          request_payload=$(printf '{"customerName":"CI Customer","email":"customer@example.com","phone":"+38344123456","city":"Prishtina","items":[{"id":"%s","qty":2}]}' "$product_id")
+          curl -fsS -H 'Content-Type: application/json' -d "$request_payload" http://127.0.0.1:4174/api/quote-requests >/tmp/nexio-request.json
+          request_id=$(node -e "console.log(require('/tmp/nexio-request.json').reference)")
+          curl -fsS -H "Cookie: nexio.sid=$session_cookie" http://127.0.0.1:4174/api/admin/quote-requests | grep -q "$request_id"
+          curl -fsS -H "Cookie: nexio.sid=$session_cookie" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"contacted"}' "http://127.0.0.1:4174/api/admin/quote-requests/$request_id"
+          docker rm -f nexio-ci

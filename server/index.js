@@ -43,6 +43,13 @@ db.exec(`
   id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE,
   passwordHash TEXT NOT NULL, createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
  );
+ CREATE TABLE IF NOT EXISTS quote_requests (
+  id TEXT PRIMARY KEY, customerName TEXT NOT NULL, email TEXT NOT NULL,
+  phone TEXT NOT NULL, city TEXT NOT NULL, note TEXT DEFAULT '',
+  itemsJson TEXT NOT NULL, total REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+ );
 `);
 const count = db.prepare("SELECT COUNT(*) AS count FROM products").get().count;
 if (!count) {
@@ -164,6 +171,46 @@ app.put("/api/admin/products/:id",requireAdmin,requireCsrf,(req,res)=>{
 app.delete("/api/admin/products/:id",requireAdmin,requireCsrf,(req,res)=>{
  const result=db.prepare("DELETE FROM products WHERE id=?").run(req.params.id);
  if(!result.changes)return res.status(404).json({error:"Product not found."});
+ res.json({ok:true});
+});
+
+const quoteLimiter=rateLimit({windowMs:60*60*1000,limit:10,standardHeaders:"draft-8",legacyHeaders:false});
+app.post("/api/quote-requests",quoteLimiter,(req,res)=>{
+ try{
+  const body=req.body||{};
+  const customerName=String(body.customerName||"").trim().slice(0,120);
+  const email=String(body.email||"").trim().toLowerCase();
+  const phone=String(body.phone||"").trim().slice(0,40);
+  const city=String(body.city||"").trim().slice(0,100);
+  const note=String(body.note||"").trim().slice(0,1500);
+  const incoming=Array.isArray(body.items)?body.items:[];
+  if(customerName.length<2||!/^\S+@\S+\.\S+$/.test(email)||phone.length<5||city.length<2)throw new Error("Enter your name, valid email, phone number and city.");
+  if(!incoming.length||incoming.length>50)throw new Error("Your request must contain between 1 and 50 products.");
+  const getProduct=db.prepare("SELECT id,brand,sq,en,price,status FROM products WHERE id=?");
+  const items=[],seen=new Set();let total=0;
+  for(const entry of incoming){
+   const id=String(entry?.id||"");const qty=Number(entry?.qty);
+   if(seen.has(id)||!Number.isInteger(qty)||qty<1||qty>99)throw new Error("One or more product quantities are invalid.");
+   seen.add(id);const product=getProduct.get(id);
+   if(!product||product.status!=="active")throw new Error("A selected product is no longer available. Refresh the catalogue and try again.");
+   const lineTotal=Number((product.price*qty).toFixed(2));total+=lineTotal;
+   items.push({id:product.id,brand:product.brand,nameSq:product.sq,nameEn:product.en,unitPrice:product.price,quantity:qty,lineTotal});
+  }
+  const reference=randomUUID();
+  db.prepare("INSERT INTO quote_requests(id,customerName,email,phone,city,note,itemsJson,total) VALUES(?,?,?,?,?,?,?,?)")
+   .run(reference,customerName,email,phone,city,note,JSON.stringify(items),Number(total.toFixed(2)));
+  res.status(201).json({ok:true,reference,total:Number(total.toFixed(2))});
+ }catch(e){res.status(400).json({error:e.message});}
+});
+app.get("/api/admin/quote-requests",requireAdmin,(_req,res)=>{
+ const rows=db.prepare("SELECT * FROM quote_requests ORDER BY createdAt DESC").all();
+ res.json(rows.map(row=>({...row,items:JSON.parse(row.itemsJson)})));
+});
+app.patch("/api/admin/quote-requests/:id",requireAdmin,requireCsrf,(req,res)=>{
+ const status=String(req.body?.status||"");
+ if(!["new","contacted","confirmed","completed","cancelled"].includes(status))return res.status(400).json({error:"Invalid request status."});
+ const result=db.prepare("UPDATE quote_requests SET status=?,updatedAt=CURRENT_TIMESTAMP WHERE id=?").run(status,req.params.id);
+ if(!result.changes)return res.status(404).json({error:"Request not found."});
  res.json({ok:true});
 });
 
