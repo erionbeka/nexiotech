@@ -197,6 +197,15 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="admin-new"){state.adminEdit=null;render()}
  if(action==="admin-cancel"){state.adminEdit=null;render()}
  if(action==="admin-edit"){state.adminEdit=id;render()}
+ if(action==="admin-toggle-status"){
+  const product=products.find(x=>x.id===id);
+  if(product){
+   const status=product.status==="archived"?"active":"archived";
+   apiRequest("/api/admin/products/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({...product,status})})
+    .then(saved=>{products=products.map(x=>x.id===id?saved:x);if(state.adminEdit===id)state.adminEdit=null;renderAdmin();toast(status==="archived"?(state.lang==="sq"?"Produkti u arkivua.":"Product archived."):(state.lang==="sq"?"Produkti u rikthye.":"Product restored."));})
+    .catch(error=>toast(error.message));
+  }
+ }
  if(action==="admin-delete"){const p=products.find(x=>x.id===id);if(p&&window.confirm(state.lang==="sq"?`A dëshiron ta fshish ${p.sq}?`:`Delete ${p.en}?`)){apiRequest(`/api/admin/products/${encodeURIComponent(id)}`,{method:"DELETE"}).then(()=>{products=products.filter(x=>x.id!==id);state.cart=state.cart.filter(x=>x.id!==id);state.saved=state.saved.filter(x=>x!==id);persist();if(state.adminEdit===id)state.adminEdit=null;renderAdmin()}).catch(e=>toast(e.message))}}
  if(action==="admin-logout"){apiRequest("/api/auth/logout",{method:"POST"}).then(()=>{state.adminAuthenticated=false;state.adminEmail=null;state.csrfToken=null;state.adminRequests=[];state.adminEdit=null;products=seedProducts.map(p=>({...p,status:"active",stock:0}));renderAdmin()}).catch(e=>toast(e.message))}
  if(action==="admin-export"){const blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="nexio-products.json";a.click();URL.revokeObjectURL(url)}
