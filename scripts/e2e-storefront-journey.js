@@ -116,6 +116,8 @@ try {
   const staleQuote = await staleQuoteResponse.json();
   assert(staleQuoteResponse.status() === 409 && staleQuote.priceChanges?.length === 1,
     "Stale-price quote was not rejected correctly: " + JSON.stringify(staleQuote));
+  assert(staleQuote.priceChanges[0].previousPrice === expectedProduct.price && staleQuote.priceChanges[0].currentPrice === updatedPrice,
+    "The stale-price response did not include the correct old and new prices.");
   await page.locator("#quote-price-alert").waitFor({ state: "visible" });
   assert((await page.locator("#quote-price-alert").textContent()).includes(expectedProduct.sq),
     "The customer was not shown which product's price changed.");
