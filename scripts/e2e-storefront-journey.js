@@ -21,6 +21,11 @@ const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
+page.on("response", response => {
+  if (new URL(response.url()).pathname.startsWith("/api/")) {
+    console.log(`[browser API] ${response.request().method()} ${response.status()} ${new URL(response.url()).pathname}`);
+  }
+});
 
 try {
   // Customer discovers a real catalogue item and opens its product page.
@@ -80,8 +85,19 @@ try {
   await page.locator("#admin-login-form").waitFor({ state: "visible" });
   await page.locator("#admin-login-form input[name='email']").fill(adminEmail);
   await page.locator("#admin-login-form input[name='password']").fill(adminPassword);
+  const loginResponsePromise = page.waitForResponse(response =>
+    response.url().endsWith("/api/auth/login") && response.request().method() === "POST"
+  );
   await page.locator("#admin-login-form button[type='submit']").click();
-  await page.locator(".admin-requests-panel").waitFor({ state: "visible" });
+  const loginResponse = await loginResponsePromise;
+  const loginPayload = await loginResponse.json();
+  assert(loginResponse.status() === 200,
+    `Admin login returned HTTP ${loginResponse.status()}: ${JSON.stringify(loginPayload)}`);
+  await page.locator(".admin-requests-panel").waitFor({ state: "visible", timeout: 15000 }).catch(async error => {
+    const loginError = await page.locator("#admin-login-error").textContent().catch(() => "");
+    const bodyText = await page.locator("body").innerText().catch(() => "");
+    throw new Error(`Admin login did not open the workspace. Login message: ${loginError}. Page: ${bodyText.slice(0, 1200)}. ${error.message}`);
+  });
   await page.locator("#admin-request-search-form").waitFor({ state: "visible" });
   await page.locator("#admin-request-search-form input[name='q']").fill(customerEmail);
   await page.locator("#admin-request-search-form button[type='submit']").click();
