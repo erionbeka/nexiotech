@@ -208,9 +208,20 @@ app.post("/api/quote-requests",quoteLimiter,(req,res)=>{
   res.status(201).json({ok:true,reference,total:Number(total.toFixed(2))});
  }catch(e){res.status(400).json({error:e.message});}
 });
-app.get("/api/admin/quote-requests",requireAdmin,(_req,res)=>{
- const rows=db.prepare("SELECT * FROM quote_requests ORDER BY createdAt DESC").all();
- res.json(rows.map(row=>({...row,items:JSON.parse(row.itemsJson)})));
+app.get("/api/admin/quote-requests",requireAdmin,(req,res)=>{
+ const query=String(req.query.q||"").trim().slice(0,120);
+ const status=String(req.query.status||"all");
+ const allowedStatuses=["new","contacted","confirmed","completed","cancelled"];
+ if(status!=="all"&&!allowedStatuses.includes(status))return res.status(400).json({error:"Invalid request status filter."});
+ const limitRaw=Number(req.query.limit??20),offsetRaw=Number(req.query.offset??0);
+ if(!Number.isInteger(limitRaw)||limitRaw<1||limitRaw>100||!Number.isInteger(offsetRaw)||offsetRaw<0||offsetRaw>1000000)return res.status(400).json({error:"Invalid pagination values."});
+ const where=[],params=[];
+ if(status!=="all"){where.push("status=?");params.push(status);}
+ if(query){where.push("(customerName LIKE ? OR email LIKE ? OR phone LIKE ? OR city LIKE ? OR id LIKE ? OR note LIKE ?)");const term="%"+query+"%";params.push(term,term,term,term,term,term);}
+ const clause=where.length?" WHERE "+where.join(" AND "):"";
+ const total=db.prepare("SELECT COUNT(*) AS total FROM quote_requests"+clause).get(...params).total;
+ const rows=db.prepare("SELECT * FROM quote_requests"+clause+" ORDER BY createdAt DESC,id DESC LIMIT ? OFFSET ?").all(...params,limitRaw,offsetRaw);
+ res.json({items:rows.map(row=>({...row,items:JSON.parse(row.itemsJson)})),total,limit:limitRaw,offset:offsetRaw});
 });
 app.patch("/api/admin/quote-requests/:id",requireAdmin,requireCsrf,(req,res)=>{
  const status=String(req.body?.status||"");
