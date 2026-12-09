@@ -5,7 +5,6 @@ import "./experience.css";
 
 const app = document.querySelector("#app");
 const state = { lang:"sq", filter:"all", industry:null, mode:null, query:"", recCategory:"all", catalogPage:0, recPage:0, cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null, heroSlide:0 };
-const brandIntroPlayed = (()=>{try{return sessionStorage.getItem("nexio-brand-intro-seen-v2")==="1"}catch{return false}})();
 const t = (key) => copy[state.lang][key] ?? key;
 const money = (value) => new Intl.NumberFormat(state.lang === "sq" ? "de-DE" : "en-IE",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(value);
 const safe = (value) => String(value).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -14,7 +13,7 @@ function persist(){localStorage.setItem("nexio-cart",JSON.stringify(state.cart))
 function productName(p){return p[state.lang]}
 function productCard(p){
  const saved=state.saved.includes(p.id),badge=p.oldPrice?(state.lang==="sq"?"OFERTË":"OFFER"):p.newArrival?(state.lang==="sq"?"I RI":"NEW"):p.label;
- return `<article class="product-card"><div class="product-visual">${badge?`<span class="product-label ${p.oldPrice?"is-sale":""}">${safe(badge)}</span>`:""}<button class="save-button ${saved?"is-saved":""}" data-action="save" data-id="${p.id}" aria-label="Save product">${saved?"♥":"♡"}</button><a class="product-open" href="#/product/${p.id}"><img src="${safe(p.image)}" alt="${safe(productName(p))}" loading="lazy"></a></div><div class="product-info"><div class="product-meta"><span class="product-brand">${safe(p.brand)}</span></div><h3><a class="product-title-link" href="#/product/${p.id}">${safe(productName(p))}</a></h3><div class="product-buyline"><div class="product-price-wrap"><strong class="product-price">${money(p.price)}</strong>${p.oldPrice?`<del>${money(p.oldPrice)}</del><span class="product-sale-badge">-${Math.round((1-p.price/p.oldPrice)*100)}%</span>`:""}</div></div><div class="product-actions"><button class="product-add-button" data-action="add" data-id="${p.id}"><span>+</span><span>${state.lang==="sq"?"Shto në shportë":"Add to cart"}</span></button></div></div></article>`;
+ return `<article class="product-card"><div class="product-visual">${badge?`<span class="product-label ${p.oldPrice?"is-sale":""}">${safe(badge)}</span>`:""}<button class="save-button ${saved?"is-saved":""}" data-action="save" data-id="${p.id}" aria-label="Save product">${saved?"♥":"♡"}</button><a class="product-open" href="#/product/${p.id}"><img src="${safe(p.image)}" alt="${safe(productName(p))}" loading="lazy"></a></div><div class="product-info"><h3><a class="product-title-link" href="#/product/${p.id}">${safe(productName(p))}</a></h3><div class="product-buyline"><div class="product-price-wrap"><strong class="product-price">${money(p.price)}</strong>${p.oldPrice?`<del>${money(p.oldPrice)}</del><span class="product-sale-badge">-${Math.round((1-p.price/p.oldPrice)*100)}%</span>`:""}</div></div><div class="product-actions"><button class="product-add-button" data-action="add" data-id="${p.id}"><span>+</span><span>${state.lang==="sq"?"Shto në shportë":"Add to cart"}</span></button></div></div></article>`;
 }
 function routeFromHash(){const h=location.hash||"";let m=h.match(/^#\/product\/([^/?#]+)/);if(m)return {type:"product",id:decodeURIComponent(m[1])};m=h.match(/^#\/category\/([^/?#]+)/);if(m)return {type:"category",id:decodeURIComponent(m[1])};return {type:"home"}}
 function go(path){if(location.hash===path){state.route=routeFromHash();render()}else location.hash=path}
@@ -61,7 +60,7 @@ function renderBrandIntro(){
   const x=(i*37+11)%100,y=(i*61+7)%100,size=2+(i%3),delay=(i%9)*-.7,duration=5+(i%6);
   return `<i class="brand-intro-particle" style="--px:${x}%;--py:${y}%;--ps:${size}px;--delay:${delay}s;--pd:${duration}s;--pd-x:${(i%2?1:-1)*(8+i%17)}px"></i>`;
  }).join("");
- return `<div class="brand-intro ${brandIntroPlayed?"is-static":"is-playing"}" aria-label="Nexio Tech brand animation">
+ return `<div class="brand-intro is-playing" aria-label="Nexio Tech brand animation">
   <div class="brand-intro-grid"></div><div class="brand-intro-vignette"></div>
   <div class="brand-intro-beam"></div><div class="brand-intro-glow"></div>
   <div class="brand-intro-core"></div>
@@ -71,6 +70,29 @@ function renderBrandIntro(){
   <div class="brand-intro-lockup"><span class="brand-intro-n">N</span><span class="brand-intro-wordmark">exio Tech</span></div>
   <span class="brand-intro-caption">TECHNOLOGY IN MOTION</span>
  </div>`;
+}
+
+
+function startBrandIntroLoop(){
+ if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+ const cycle=()=>{
+  const intro=document.querySelector(".brand-intro");
+  if(!intro){window.setTimeout(cycle,500);return}
+  window.setTimeout(()=>{
+   if(document.querySelector(".brand-intro")!==intro){cycle();return}
+   intro.classList.add("is-complete");
+   window.setTimeout(()=>{
+    if(document.querySelector(".brand-intro")===intro){
+     const replay=intro.cloneNode(true);
+     replay.classList.remove("is-complete");
+     replay.classList.add("is-playing");
+     intro.replaceWith(replay);
+    }
+    cycle();
+   },1000);
+  },9300);
+ };
+ cycle();
 }
 
 function ensureBackToTop(){
@@ -159,7 +181,7 @@ app.addEventListener("click",event=>{const button=event.target.closest("[data-ac
 app.addEventListener("submit",event=>{if(event.target.id==="search-form"){event.preventDefault();state.query=document.querySelector("#search-input").value.trim();render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}});
 app.addEventListener("input",event=>{if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
 render();
-if(!brandIntroPlayed){window.setTimeout(()=>{const intro=document.querySelector(".brand-intro");if(intro){intro.classList.add("is-complete");try{sessionStorage.setItem("nexio-brand-intro-seen-v2","1")}catch{}}},9200)}
+startBrandIntroLoop();
 
 let sectionRevealObserver;
 const revealTargets=()=>{const targets=app.querySelectorAll(".benefit,.section-heading,.category-tile,.product-card,.business-banner,.industry-card,.why-grid article,.newsletter-inner");if(!("IntersectionObserver" in window)||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;document.documentElement.classList.add("reveal-ready");if(!sectionRevealObserver)sectionRevealObserver=new IntersectionObserver((entries,observer)=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target)}}),{threshold:.12,rootMargin:"0px 0px -35px 0px"});targets.forEach((target,index)=>{target.classList.add("reveal-item");target.style.transitionDelay=`${Math.min(index%6,5)*45}ms`;if(!target.classList.contains("is-visible"))sectionRevealObserver.observe(target)})};
