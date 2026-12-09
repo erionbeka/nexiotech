@@ -25,9 +25,6 @@ const sessionSecret = process.env.SESSION_SECRET;
 if (production && (!sessionSecret || sessionSecret.length < 32)) {
   throw new Error("SESSION_SECRET must be set to a random value of at least 32 characters in production.");
 }
-if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
-  if (production) throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD once to bootstrap the first admin account.");
-}
 
 const db = new Database(path.join(dataDir, "nexio.sqlite"));
 db.pragma("journal_mode = WAL");
@@ -60,6 +57,9 @@ if (!count) {
  seed(seedProducts);
 }
 const adminCount = db.prepare("SELECT COUNT(*) AS count FROM admins").get().count;
+if (!adminCount && production && (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD)) {
+ throw new Error("No admin exists. Set ADMIN_EMAIL and ADMIN_PASSWORD once to bootstrap the first admin account.");
+}
 if (!adminCount && process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
  const email = process.env.ADMIN_EMAIL.trim().toLowerCase();
  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || process.env.ADMIN_PASSWORD.length < 14) {
