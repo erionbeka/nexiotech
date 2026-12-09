@@ -32,13 +32,15 @@ try{
  assertIntegrity(source,"Source database");
  const databaseFile=path.join(backupDir,"nexio.sqlite");
  await source.backup(databaseFile);
+ await chmod(databaseFile,0o600);
  source.close();source=null;
  const verification=new Database(databaseFile,{readonly:true,fileMustExist:true});
  assertIntegrity(verification,"Backup database");
  verification.close();
  const uploadsFile=path.join(backupDir,"uploads.tar.gz");
  await execFileAsync("tar",["-czf",uploadsFile,"-C",uploadDir,"."]);
- await execFileAsync("tar",["-tzf",uploadsFile]);\n await chmod(uploadsFile,0o600);
+ await execFileAsync("tar",["-tzf",uploadsFile]);
+ await chmod(uploadsFile,0o600);
  const [databaseStats,uploadsStats]=await Promise.all([stat(databaseFile),stat(uploadsFile)]);
  const manifest={
   generatedAt:new Date().toISOString(),
@@ -48,7 +50,7 @@ try{
   uploadsArchiveBytes:uploadsStats.size,
   sqliteIntegrity:"ok"
  };
- await writeFile(path.join(backupDir,"manifest.json"),JSON.stringify(manifest,null,2)+"\n",{flag:"wx"});
+ await writeFile(path.join(backupDir,"manifest.json"),JSON.stringify(manifest,null,2)+"\n",{flag:"wx",mode:0o600});
  console.log("Backup completed and verified: "+backupDir);
 }catch(error){
  source?.close();
