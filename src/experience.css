@@ -5,7 +5,7 @@
   --orange:#f16d3b;--orange-hot:#ff8252;--max:1400px;
   --display:"Manrope",sans-serif;--body:"DM Sans",sans-serif;
 }
-html{scroll-padding-top:150px;background:var(--paper)}
+html{scroll-padding-top:190px;background:var(--paper)}
 body{background:var(--paper);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
 ::selection{background:var(--orange);color:white}
 .container{width:min(var(--max),calc(100% - 80px))}
@@ -683,3 +683,5 @@ body { font-size: 15px; line-height: 1.6; color: var(--nexio-ink); }
 @media(prefers-reduced-motion:reduce){
  .category-photo img,.category-nav-inner button:after,.retail-hero-image{transition:none!important}
 }
+
+@media(max-width:680px){html{scroll-padding-top:175px}}
