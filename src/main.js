@@ -77,7 +77,8 @@ function openModal(type,id=null){state.modal={type,id};render()}
 function addToCart(id){const item=state.cart.find(x=>x.id===id);item?item.qty++:state.cart.push({id,qty:1});persist();render();toast(t("added"))}
 function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="language"){state.lang=lang;render()}
- if(action==="catalog-page"){state.catalogPage=Number(button.dataset.page);render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}\n if(action==="recommend-tab"){state.recCategory=id;const list=id==="all"?products.filter(p=>p.featured||p.newArrival).slice(0,20):products.filter(p=>p.category===id).slice(0,20);document.querySelector("#recommended-grid").innerHTML=list.map(productCard).join("");document.querySelectorAll(".recommend-tab").forEach(x=>x.classList.toggle("active",x.dataset.id===id))}
+ if(action==="catalog-page"){state.catalogPage=Number(button.dataset.page);render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
+ if(action==="recommend-tab"){state.recCategory=id;const list=id==="all"?products.filter(p=>p.featured||p.newArrival).slice(0,20):products.filter(p=>p.category===id).slice(0,20);document.querySelector("#recommended-grid").innerHTML=list.map(productCard).join("");document.querySelectorAll(".recommend-tab").forEach(x=>x.classList.toggle("active",x.dataset.id===id))}
  if(action==="banner-next"||action==="banner-prev"||action==="banner-go"){state.bannerIndex=action==="banner-go"?Number(button.dataset.index):(state.bannerIndex+(action==="banner-next"?1:2))%3;updateBanner()}
  if(action==="banner-shop"){state.filter=id;state.mode=null;state.industry=null;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
  if(action==="filter"){state.catalogPage=0;state.filter=id;state.industry=null;state.mode=null;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
