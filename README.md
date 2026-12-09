@@ -80,6 +80,12 @@ Seed products and imagery are illustrative. Verify supplier data, product specif
 
 For local development use `npm run admin:create`. In Docker, bootstrap once with `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` (minimum 14 characters) in `.env`, then remove both values after the first account is created.
 
+## Admin account
+
+For local development, run `npm run admin:create` from the project. The command resolves the database relative to the project root (or the configured `DATA_DIR`), prints the exact database file it changed, and safely updates the password when the email already exists. It can therefore be used both to create the first admin and to recover access to an existing local admin account. Use a unique password of at least 14 characters.
+
+For Docker, bootstrap the first account with `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` (minimum 14 characters) in the container environment. Remove those bootstrap values after the first account is created; do not put production credentials in source control.
+
 ## Structure
 
 - `src/main.js` — storefront routes, cart, wishlist and quote submission
