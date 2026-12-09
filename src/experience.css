@@ -1309,3 +1309,7 @@ html,body{background:#fff}
  .modal-panel:has(.detail-layout){width:min(590px,100%);padding:20px}
  .detail-layout{grid-template-columns:1fr;gap:18px}
 }
+
+.shop-heading-actions{display:flex;align-items:center;gap:22px}
+.shop-heading-actions .rail-controls{margin-top:0;white-space:nowrap}
+@media(max-width:680px){.shop-heading-actions{gap:10px}.shop-heading-actions .section-note{display:none}.shop-heading-actions .rail-controls{gap:7px}}
