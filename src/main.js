@@ -5,7 +5,7 @@ import "./experience.css";
 
 const app = document.querySelector("#app");
 const state = { lang:"sq", filter:"all", industry:null, mode:null, query:"", recCategory:"all", catalogPage:0, recPage:0, cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null, heroSlide:0 };
-const brandIntroPlayed = (()=>{try{return sessionStorage.getItem("nexio-brand-intro-seen")==="1"}catch{return false}})();
+const brandIntroPlayed = (()=>{try{return sessionStorage.getItem("nexio-brand-intro-seen-v2")==="1"}catch{return false}})();
 const t = (key) => copy[state.lang][key] ?? key;
 const money = (value) => new Intl.NumberFormat(state.lang === "sq" ? "de-DE" : "en-IE",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(value);
 const safe = (value) => String(value).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -159,7 +159,7 @@ app.addEventListener("click",event=>{const button=event.target.closest("[data-ac
 app.addEventListener("submit",event=>{if(event.target.id==="search-form"){event.preventDefault();state.query=document.querySelector("#search-input").value.trim();render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}});
 app.addEventListener("input",event=>{if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
 render();
-if(!brandIntroPlayed){window.setTimeout(()=>{const intro=document.querySelector(".brand-intro");if(intro){intro.classList.add("is-complete");try{sessionStorage.setItem("nexio-brand-intro-seen","1")}catch{}}},8200)}
+if(!brandIntroPlayed){window.setTimeout(()=>{const intro=document.querySelector(".brand-intro");if(intro){intro.classList.add("is-complete");try{sessionStorage.setItem("nexio-brand-intro-seen-v2","1")}catch{}}},9200)}
 
 let sectionRevealObserver;
 const revealTargets=()=>{const targets=app.querySelectorAll(".benefit,.section-heading,.category-tile,.product-card,.business-banner,.industry-card,.why-grid article,.newsletter-inner");if(!("IntersectionObserver" in window)||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;document.documentElement.classList.add("reveal-ready");if(!sectionRevealObserver)sectionRevealObserver=new IntersectionObserver((entries,observer)=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target)}}),{threshold:.12,rootMargin:"0px 0px -35px 0px"});targets.forEach((target,index)=>{target.classList.add("reveal-item");target.style.transitionDelay=`${Math.min(index%6,5)*45}ms`;if(!target.classList.contains("is-visible"))sectionRevealObserver.observe(target)})};
