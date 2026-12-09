@@ -9,10 +9,13 @@
     "preview": "vite preview --host 0.0.0.0",
     "dev:server": "node --watch server/index.js",
     "start": "node server/index.js",
-    "admin:create": "node scripts/create-admin.js"
+    "admin:create": "node scripts/create-admin.js",
+    "dev:all": "concurrently \"npm run dev:server\" \"npm run dev\"",
+    "check": "node --check server/index.js && node --check scripts/create-admin.js && node --check src/main.js && node --check src/admin.js"
   },
   "devDependencies": {
-    "vite": "^6.4.1"
+    "vite": "^6.4.1",
+    "concurrently": "^9.2.1"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
