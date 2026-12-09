@@ -93,7 +93,13 @@ try {
   assert((await requestRow.textContent()).includes(expectedProduct.sq),
     "The submitted product was not visible in the admin quote inbox.");
 
+  const statusUpdatePromise = page.waitForResponse(response =>
+    response.url().endsWith(`/api/admin/quote-requests/${quote.reference}`) &&
+    response.request().method() === "PATCH"
+  );
   await requestRow.locator("select[data-request-status]").selectOption("contacted");
+  const statusUpdate = await statusUpdatePromise;
+  assert(statusUpdate.status() === 200, `Admin status update returned HTTP ${statusUpdate.status()}.`);
   await page.locator("#admin-request-filter").selectOption("contacted");
   const filteredRow = page.locator(".admin-requests-panel tbody tr").filter({ hasText: customerEmail });
   await filteredRow.waitFor({ state: "visible" });
