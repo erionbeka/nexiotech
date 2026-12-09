@@ -245,6 +245,6 @@ app.addEventListener("pointermove",event=>{const card=event.target.closest(".pro
 app.addEventListener("pointerout",event=>{const card=event.target.closest(".product-card");if(card&&!card.contains(event.relatedTarget)){card.style.setProperty("--tilt-x","0deg");card.style.setProperty("--tilt-y","0deg")}});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&state.modal){state.modal=null;render()}});
 
-window.addEventListener("hashchange",()=>{state.route=routeFromHash();render()});
+window.addEventListener("hashchange",()=>{state.route=routeFromHash();if(state.route.type==="admin")state.adminReady=false;render()});
 function setHeroSlide(n){state.heroSlide=(n+3)%3;document.querySelectorAll("[data-hero-slide]").forEach((x,i)=>x.classList.toggle("is-active",i===state.heroSlide));const el=document.querySelector(".hero-slide-count");if(el)el.textContent=`0${state.heroSlide+1} / 03`}
 
