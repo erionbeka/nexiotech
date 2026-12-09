@@ -1426,3 +1426,43 @@ html,body{background:#fff}
  .product-page,.category-page{padding-top:15px}
 }
 @media(prefers-reduced-motion:reduce){.hero-product-slide{transition:none}.offer-track{animation:none;overflow-x:auto}}
+
+
+/* Nexio brand reveal: catalogue products spiral into the N, then the wordmark types in. */
+.hero-stage.hero-carousel .hero-showcase{position:relative;min-height:470px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#fff 0%,#f1f1ef 58%,#e9e9e6 100%)}
+.brand-intro{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;isolation:isolate}
+.brand-intro-glow{position:absolute;width:68%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 0%,#ffffffc9 36%,#ffffff00 72%);filter:blur(4px);z-index:-1}
+.brand-intro-orbit{position:absolute;width:58%;aspect-ratio:1;border:1px solid #c9ced0;border-radius:50%;opacity:.34;transform:rotate(-24deg) scaleY(.58)}
+.brand-intro-orbit-b{width:78%;transform:rotate(38deg) scaleY(.43);opacity:.2}
+.brand-intro-objects{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.brand-tech-object{position:absolute;left:50%;top:50%;width:clamp(42px,5vw,62px);height:clamp(42px,5vw,62px);padding:5px;display:grid;place-items:center;border:1px solid #e3e5e5;border-radius:10px;background:#ffffffed;box-shadow:0 12px 28px #1d252d18;opacity:0;transform:translate(var(--sx),var(--sy)) scale(.55) rotate(-140deg);animation:brand-object-flight 3.8s cubic-bezier(.18,.72,.2,1) var(--delay) both}
+.brand-tech-object img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+@keyframes brand-object-flight{0%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.48) rotate(-150deg)}14%{opacity:1}72%{opacity:1;transform:translate(var(--ex),var(--ey)) scale(.92) rotate(8deg)}88%{opacity:.9;transform:translate(var(--ex),var(--ey)) scale(.78) rotate(0)}100%{opacity:0;transform:translate(var(--ex),var(--ey)) scale(.55) rotate(0)}}
+.brand-intro-lockup{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:3px;color:#17191b;white-space:nowrap}
+.brand-intro-n{font:900 clamp(104px,13vw,154px)/.82 Manrope,sans-serif;letter-spacing:-.105em;color:#17191b;opacity:0;transform:scale(.55) rotate(-8deg);text-shadow:0 8px 28px #17191b12;animation:brand-mark-in .72s cubic-bezier(.2,.8,.2,1) 3.55s both}
+.brand-intro-wordmark{display:block;width:0;overflow:hidden;font:800 clamp(34px,4.2vw,51px)/1 Manrope,sans-serif;letter-spacing:-.065em;color:#25282a;opacity:0;animation:brand-typewriter 1.25s steps(9,end) 4.12s forwards}
+.brand-intro-caption{position:absolute;bottom:25px;left:0;right:0;text-align:center;color:#929799;font-size:8px;font-weight:800;letter-spacing:.24em;opacity:0;animation:brand-caption-in .6s ease 4.9s forwards}
+@keyframes brand-mark-in{to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes brand-typewriter{0%{width:0;opacity:1}100%{width:9ch;opacity:1}}
+@keyframes brand-caption-in{to{opacity:1}}
+.brand-intro.is-complete .brand-tech-object{opacity:0!important}
+.brand-intro.is-complete .brand-intro-n{opacity:1;transform:none;animation:none}
+.brand-intro.is-complete .brand-intro-wordmark{width:9ch;opacity:1;animation:none}
+.brand-intro.is-complete .brand-intro-caption{opacity:1;animation:none}
+.brand-intro.is-static .brand-tech-object{display:none}
+.brand-intro.is-static .brand-intro-n{opacity:1;transform:none;animation:none}
+.brand-intro.is-static .brand-intro-wordmark{width:9ch;opacity:1;animation:none}
+.brand-intro.is-static .brand-intro-caption{opacity:1;animation:none}
+@media(max-width:700px){
+ .hero-stage.hero-carousel .hero-showcase{min-height:320px}
+ .brand-tech-object{width:42px;height:42px;padding:4px;border-radius:8px}
+ .brand-intro-n{font-size:104px}
+ .brand-intro-wordmark{font-size:34px}
+ .brand-intro-caption{bottom:14px;font-size:7px}
+}
+@media(prefers-reduced-motion:reduce){
+ .brand-tech-object{display:none;animation:none}
+ .brand-intro-n{opacity:1;transform:none;animation:none}
+ .brand-intro-wordmark{width:9ch;opacity:1;animation:none}
+ .brand-intro-caption{opacity:1;animation:none}
+}
