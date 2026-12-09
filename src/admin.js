@@ -30,6 +30,6 @@ export function renderAdminPage({products=[],categories,lang,editingId,query,aut
  <div class="admin-checks"><label><input type="checkbox" name="featured" ${editing?.featured?"checked":""}> ${sq?"Produkt i rekomanduar":"Featured product"}</label><label><input type="checkbox" name="newArrival" ${editing?.newArrival?"checked":""}> ${sq?"Produkt i ri":"New arrival"}</label></div>
  <label>${sq?"Statusi i listimit":"Listing status"}<select name="status"><option value="active" ${editing?.status!=="archived"?"selected":""}>${sq?"Aktiv — shfaqet në dyqan":"Active — visible in store"}</option><option value="archived" ${editing?.status==="archived"?"selected":""}>${sq?"Arkivuar — i fshehur":"Archived — hidden"}</option></select></label>
  <div class="admin-form-actions"><button class="admin-primary" type="submit">${editing?sq?"Ruaj ndryshimet":"Save changes":sq?"Krijo produktin":"Create product"}</button>${editing?'<button class="admin-secondary" type="button" data-action="admin-cancel">'+(sq?"Anulo":"Cancel")+'</button>':""}</div></form>
- <p class="admin-editor-note">ⓘ ${sq?"Ndryshimet ruhen në databazën e përbashkët të produkteve.":"This panel saves changes locally in this browser. Shared, secure multi-device management requires a server and database."}</p>
+ <p class="admin-editor-note">ⓘ ${sq?"Ndryshimet ruhen në databazën e përbashkët të produkteve.":"Changes are saved to the shared product database."}</p>
  </aside></section></div></main></div>`;
 }
