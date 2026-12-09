@@ -26,6 +26,7 @@
     "express-session": "^1.18.2",
     "file-type": "^21.0.0",
     "helmet": "^8.1.0",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "dotenv": "^16.6.1"
   }
 }
