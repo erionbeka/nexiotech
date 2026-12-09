@@ -1829,3 +1829,56 @@ html,body{background:#fff}
     padding: 13px !important;
   }
 }
+
+
+/* Latest hero proportions: make the N a stronger, balanced anchor in the wider stage. */
+@media (min-width: 761px) {
+  .hero-stage.hero-carousel .brand-intro-lockup {
+    width: min(90%, 790px);
+    justify-content: center;
+    gap: clamp(2px, 1vw, 13px);
+  }
+  .hero-stage.hero-carousel .brand-intro-n {
+    flex: 0 0 auto;
+    font-size: clamp(170px, 23vw, 252px) !important;
+    line-height: .78 !important;
+    letter-spacing: -.12em;
+  }
+  .hero-stage.hero-carousel .brand-intro-wordmark {
+    font-size: clamp(45px, 5.3vw, 69px) !important;
+  }
+}
+
+/* Product cards: remove the separate brand row and give the product image more height. */
+.product-grid .product-card .product-visual {
+  height: clamp(270px, 24vw, 340px) !important;
+}
+.product-grid .product-card .product-info {
+  padding: 12px 14px 14px !important;
+}
+.product-grid .product-card .product-info h3 {
+  min-height: 0 !important;
+  margin: 0 0 8px !important;
+  font-size: 13px !important;
+  line-height: 1.38 !important;
+}
+@media (max-width: 760px) {
+  .hero-stage.hero-carousel .brand-intro-lockup {
+    width: 94%;
+    gap: 2px;
+  }
+  .hero-stage.hero-carousel .brand-intro-n {
+    font-size: clamp(116px, 30vw, 158px) !important;
+    line-height: .8 !important;
+  }
+  .hero-stage.hero-carousel .brand-intro-wordmark {
+    font-size: clamp(32px, 8vw, 42px) !important;
+  }
+  .product-grid .product-card .product-visual {
+    height: clamp(225px, 62vw, 285px) !important;
+    padding: 13px !important;
+  }
+  .product-grid .product-card .product-info {
+    padding: 11px 11px 13px !important;
+  }
+}
