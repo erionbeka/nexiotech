@@ -1873,3 +1873,8 @@ body{background:radial-gradient(ellipse at 50% -18%,#222831 0%,#111419 42%,#0b0d
  .brand-intro-wordmark{width:9ch!important;opacity:1!important;animation:none!important}
  .brand-intro-caption{opacity:1!important;animation:none!important}
 }
+
+/* Final timing: let the product choreography clear before the metallic wordmark lands. */
+.brand-intro-n{animation-delay:6.85s!important}
+.brand-intro-wordmark{animation-delay:7.55s!important}
+.brand-intro-caption{animation-delay:8.45s!important}
