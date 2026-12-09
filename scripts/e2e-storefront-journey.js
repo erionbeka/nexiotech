@@ -161,6 +161,13 @@ try {
     mimeType: "image/png",
     buffer: Buffer.from("this is not a real image")
   });
+  const formValidity = await productForm.evaluate(form => ({
+    valid: form.checkValidity(),
+    invalid: [...form.elements].filter(element => !element.checkValidity()).map(element => ({
+      name: element.name, type: element.type, value: element.value, message: element.validationMessage
+    }))
+  }));
+  assert(formValidity.valid, "Product form is blocked by browser validation: " + JSON.stringify(formValidity.invalid));
   const rejectedUploadPromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST"
   );
