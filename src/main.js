@@ -5,7 +5,7 @@ import "./styles.css";
 import "./experience.css";
 
 const app = document.querySelector("#app");
-const state = { lang:"sq", adminEdit:null, adminQuery:"", adminReady:false, adminAuthenticated:false, adminEmail:null, csrfToken:null, adminRequests:[], catalogLoaded:false, filter:"all", industry:null, mode:null, query:"", recCategory:"all", catalogPage:0, recPage:0, cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null, heroSlide:0 };
+const state = { lang:"sq", adminEdit:null, adminQuery:"", adminReady:false, adminAuthenticated:false, adminEmail:null, csrfToken:null, adminRequests:[], adminRequestQuery:"", adminRequestStatus:"all", adminRequestOffset:0, adminRequestTotal:0, adminRequestLimit:20, catalogLoaded:false, filter:"all", industry:null, mode:null, query:"", recCategory:"all", catalogPage:0, recPage:0, cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null, heroSlide:0 };
 const t = (key) => copy[state.lang][key] ?? key;
 const money = (value) => new Intl.NumberFormat(state.lang === "sq" ? "de-DE" : "en-IE",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(value);
 const safe = (value) => String(value).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -25,16 +25,22 @@ async function loadPublicProducts(){
  catch(error){console.warn("Product API unavailable; using the illustrative local catalogue.",error);}
  finally{state.catalogLoaded=true;}
 }
+async function loadAdminRequests(){
+ const params=new URLSearchParams({limit:String(state.adminRequestLimit),offset:String(state.adminRequestOffset),status:state.adminRequestStatus});
+ if(state.adminRequestQuery.trim())params.set("q",state.adminRequestQuery.trim());
+ const result=await apiRequest("/api/admin/quote-requests?"+params.toString());
+ state.adminRequests=result.items;state.adminRequestTotal=result.total;
+}
 async function loadAdmin(){
  try{
   const auth=await apiRequest("/api/auth/me");
   state.adminAuthenticated=auth.authenticated;state.adminEmail=auth.email;state.csrfToken=auth.csrfToken;
-  if(state.adminAuthenticated){products=await apiRequest("/api/admin/products");state.adminRequests=await apiRequest("/api/admin/quote-requests");}
+  if(state.adminAuthenticated){products=await apiRequest("/api/admin/products");await loadAdminRequests();}
  }catch(error){state.adminAuthenticated=false;}
  renderAdmin();
 }
 function renderAdmin(){
- app.innerHTML=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail,requests:state.adminRequests});
+ app.innerHTML=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail,requests:state.adminRequests,requestTotal:state.adminRequestTotal,requestQuery:state.adminRequestQuery,requestStatus:state.adminRequestStatus,requestOffset:state.adminRequestOffset,requestLimit:state.adminRequestLimit});
  if(!state.adminReady){state.adminReady=true;loadAdmin();}
 }
 function persist(){localStorage.setItem("nexio-cart",JSON.stringify(state.cart));localStorage.setItem("nexio-saved",JSON.stringify(state.saved))}
@@ -217,8 +223,17 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="quantity"){const item=state.cart.find(x=>x.id===id);if(item){const next=item.qty+Number(delta);if(next>99){toast(state.lang==="sq"?"Maksimumi është 99 copë për produkt.":"Maximum quantity is 99 per product.");return}item.qty=next}state.cart=state.cart.filter(x=>x.qty>0);persist();render()}
  if(action==="checkout"){state.modal={type:"checkout"};render()}
 }
-app.addEventListener("click",event=>{const button=event.target.closest("[data-action]");if(button){if(button.dataset.action==="backdrop"&&button!==event.target)return;event.preventDefault();handleAction(button)}});
+app.addEventListener("click",event=>{
+ const button=event.target.closest("[data-action]");
+ if(button&&["admin-requests-prev","admin-requests-next"].includes(button.dataset.action)){
+  event.preventDefault();state.adminRequestOffset=Math.max(0,state.adminRequestOffset+(button.dataset.action==="admin-requests-next"?1:-1)*state.adminRequestLimit);
+  loadAdminRequests().then(renderAdmin).catch(error=>toast(error.message));return;
+ }
+ if(button){if(button.dataset.action==="backdrop"&&button!==event.target)return;event.preventDefault();handleAction(button)}
+});
 app.addEventListener("change",event=>{
+ const filter=event.target.closest("#admin-request-filter");
+ if(filter){state.adminRequestStatus=filter.value;state.adminRequestOffset=0;loadAdminRequests().then(renderAdmin).catch(error=>toast(error.message));return;}
  const select=event.target.closest("[data-request-status]");
  if(!select)return;
  const {id}=select.dataset,status=select.value;
@@ -227,10 +242,13 @@ app.addEventListener("change",event=>{
   .catch(error=>{toast(error.message);renderAdmin()});
 });
 app.addEventListener("submit",async event=>{
- if(event.target.id==="admin-login-form"){
+ if(event.target.id==="admin-request-search-form"){
+  event.preventDefault();state.adminRequestQuery=String(new FormData(event.target).get("q")||"").trim();state.adminRequestOffset=0;
+  try{await loadAdminRequests();renderAdmin();}catch(error){toast(error.message);}
+ }else if(event.target.id==="admin-login-form"){
   event.preventDefault();const form=event.target,fd=new FormData(form);
   const error=document.querySelector("#admin-login-error");if(error)error.textContent="";
-  try{const auth=await apiRequest("/api/auth/login",{method:"POST",body:JSON.stringify({email:fd.get("email"),password:fd.get("password")})});state.adminAuthenticated=true;state.adminEmail=auth.email;state.csrfToken=auth.csrfToken;products=await apiRequest("/api/admin/products");state.adminRequests=await apiRequest("/api/admin/quote-requests");state.adminEdit=null;renderAdmin();}
+  try{const auth=await apiRequest("/api/auth/login",{method:"POST",body:JSON.stringify({email:fd.get("email"),password:fd.get("password")})});state.adminAuthenticated=true;state.adminEmail=auth.email;state.csrfToken=auth.csrfToken;products=await apiRequest("/api/admin/products");await loadAdminRequests();state.adminEdit=null;renderAdmin();}
   catch(e){if(error)error.textContent=e.message;}
  }else if(event.target.id==="admin-product-form"){
   event.preventDefault();const form=event.target,fd=new FormData(form),editing=products.find(p=>p.id===state.adminEdit);
