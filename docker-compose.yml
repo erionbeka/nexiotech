@@ -27,4 +27,6 @@ services:
 
 volumes:
   nexio-data:
+    name: nexio-data
   nexio-uploads:
+    name: nexio-uploads
