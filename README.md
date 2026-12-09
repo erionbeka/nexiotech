@@ -45,12 +45,30 @@ docker compose down       # keeps data volumes
 docker compose down -v    # DELETES database and uploaded images
 ```
 
-Back up both volumes before moving hosts:
+Create a consistent, verified backup while the storefront is running:
 
 ```bash
-docker run --rm -v nexio-data:/data -v "$PWD":/backup alpine tar czf /backup/nexio-data.tgz -C /data .
-docker run --rm -v nexio-uploads:/uploads -v "$PWD":/backup alpine tar czf /backup/nexio-uploads.tgz -C /uploads .
+docker exec nexio-tech npm run backup -- /tmp/nexio-backups
+docker cp nexio-tech:/tmp/nexio-backups ./nexio-backups
 ```
+
+Each timestamped backup folder contains:
+- `nexio.sqlite`: SQLite online backup, verified with `PRAGMA integrity_check`.
+- `uploads.tar.gz`: uploaded product images, with the archive tested before completion.
+- `manifest.json`: creation time, file sizes and verification result.
+
+Restore only during a maintenance window. Stop the app, preserve a copy of the current volumes, then restore the database and uploads into their respective named volumes:
+
+```bash
+docker compose stop nexio
+# Restore the selected backup folder into the database volume.
+docker run --rm -v nexio-data:/data -v "$PWD/nexio-backups/nexio-backup-TIMESTAMP":/backup alpine sh -c 'cp /backup/nexio.sqlite /data/nexio.sqlite && rm -f /data/nexio.sqlite-wal /data/nexio.sqlite-shm'
+# Restore uploaded images.
+docker run --rm -v nexio-uploads:/uploads -v "$PWD/nexio-backups/nexio-backup-TIMESTAMP":/backup alpine sh -c 'find /uploads -mindepth 1 -maxdepth 1 -exec rm -rf {} + && tar xzf /backup/uploads.tar.gz -C /uploads'
+docker compose up -d
+```
+
+The restore commands replace the current database and uploaded images. Keep the pre-restore copies until the restored storefront and admin catalogue have been checked. Admin sessions are not included; administrators will need to sign in again.
 
 ## Commercial workflow boundary
 
