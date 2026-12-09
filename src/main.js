@@ -186,7 +186,7 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="admin-cancel"){state.adminEdit=null;render()}
  if(action==="admin-edit"){state.adminEdit=id;render()}
  if(action==="admin-delete"){const p=products.find(x=>x.id===id);if(p&&window.confirm(state.lang==="sq"?`A dëshiron ta fshish ${p.sq}?`:`Delete ${p.en}?`)){apiRequest(`/api/admin/products/${encodeURIComponent(id)}`,{method:"DELETE"}).then(()=>{products=products.filter(x=>x.id!==id);state.cart=state.cart.filter(x=>x.id!==id);state.saved=state.saved.filter(x=>x!==id);persist();if(state.adminEdit===id)state.adminEdit=null;renderAdmin()}).catch(e=>toast(e.message))}}
- if(action==="admin-logout"){apiRequest("/api/auth/logout",{method:"POST"}).then(()=>{state.adminAuthenticated=false;state.adminEmail=null;state.csrfToken=null;state.adminEdit=null;products=seedProducts.map(p=>({...p,status:"active",stock:0}));renderAdmin()}).catch(e=>toast(e.message))}
+ if(action==="admin-logout"){apiRequest("/api/auth/logout",{method:"POST"}).then(()=>{state.adminAuthenticated=false;state.adminEmail=null;state.csrfToken=null;state.adminRequests=[];state.adminEdit=null;products=seedProducts.map(p=>({...p,status:"active",stock:0}));renderAdmin()}).catch(e=>toast(e.message))}
  if(action==="admin-export"){const blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="nexio-products.json";a.click();URL.revokeObjectURL(url)}
  if(action==="catalog-page"){state.catalogPage=Number(button.dataset.page);render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
  if(action==="recommend-tab"){state.recCategory=id;state.recPage=0;render()}
@@ -224,7 +224,7 @@ app.addEventListener("submit",async event=>{
  if(event.target.id==="admin-login-form"){
   event.preventDefault();const form=event.target,fd=new FormData(form);
   const error=document.querySelector("#admin-login-error");if(error)error.textContent="";
-  try{const auth=await apiRequest("/api/auth/login",{method:"POST",body:JSON.stringify({email:fd.get("email"),password:fd.get("password")})});state.adminAuthenticated=true;state.adminEmail=auth.email;state.csrfToken=auth.csrfToken;products=await apiRequest("/api/admin/products");state.adminEdit=null;renderAdmin();}
+  try{const auth=await apiRequest("/api/auth/login",{method:"POST",body:JSON.stringify({email:fd.get("email"),password:fd.get("password")})});state.adminAuthenticated=true;state.adminEmail=auth.email;state.csrfToken=auth.csrfToken;products=await apiRequest("/api/admin/products");state.adminRequests=await apiRequest("/api/admin/quote-requests");state.adminEdit=null;renderAdmin();}
   catch(e){if(error)error.textContent=e.message;}
  }else if(event.target.id==="admin-product-form"){
   event.preventDefault();const form=event.target,fd=new FormData(form),editing=products.find(p=>p.id===state.adminEdit);
@@ -248,7 +248,7 @@ app.addEventListener("submit",async event=>{
   }catch(e){toast(e.message);if(submit)submit.disabled=false;}
  }else if(event.target.id==="search-form"){event.preventDefault();state.query=document.querySelector("#search-input").value.trim();render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"});}
 });
-app.addEventListener("input",event=>{if(event.target.id==="admin-search"){state.adminQuery=event.target.value;const cursor=event.target.selectionStart;const page=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail});app.innerHTML=page;const input=document.querySelector("#admin-search");input?.focus();input?.setSelectionRange(cursor,cursor)}else if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
+app.addEventListener("input",event=>{if(event.target.id==="admin-search"){state.adminQuery=event.target.value;const cursor=event.target.selectionStart;const page=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail,requests:state.adminRequests});app.innerHTML=page;const input=document.querySelector("#admin-search");input?.focus();input?.setSelectionRange(cursor,cursor)}else if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
 render();
 loadPublicProducts().then(()=>{if(routeFromHash().type!=="admin")render();});
 startBrandIntroLoop();
