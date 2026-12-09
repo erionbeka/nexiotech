@@ -1,47 +1,70 @@
 # Nexio Tech
 
-Albanian-first, English-second technology storefront concept for customers in Kosovo.
+Albanian-first, English-second technology storefront for customers in Kosovo.
 
-## Current foundation
+## What works
 
-- Vite-powered frontend with modular catalogue, translations, application logic and styles.
-- Responsive storefront with category navigation, search, product cards and product details.
-- SQ / EN language switching.
-- Browser-persisted demo cart and wishlist.
-- SQLite-backed shared product catalogue, secure admin sessions and local product image uploads.
-- Clear prototype messaging where ordering, stock and availability are not connected.
-- No customer accounts, payment collection or real order submission yet.
+- Responsive storefront, bilingual SQ/EN interface, product search, category filters, product details and related products.
+- Browser-persisted cart and wishlist.
+- Product catalogue managed through the secured admin workspace at `#/admin`.
+- SQLite-backed catalogue, admin sessions, image uploads and quote-request inbox.
+- Customer quote requests are validated server-side, store a product/price/quantity snapshot, and can be tracked in the admin workspace.
+- Docker image and Compose deployment with persistent database/session and uploaded-image volumes.
 
 ## Run locally
 
 ```bash
 npm install
 cp .env.example .env
-# Set SESSION_SECRET in .env, then create the first admin account:
+# Set a random SESSION_SECRET (at least 32 characters).
 npm run admin:create
 npm run dev:all
 ```
 
-The frontend runs on Vite and the API runs on port 4174. The development server proxies API and image requests to the backend.
+Vite runs on port 5173; the API runs on port 4174.
 
-Create a production build with `npm run build`, then preview it with `npm run preview`.
+## Run with Docker
 
-## Catalogue note
+```bash
+cp .env.example .env
+# Set SESSION_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD in .env.
+docker compose up -d --build
+```
 
-Products, imagery, prices, discounts and availability are illustrative placeholders. Verify supplier data before presenting the store as live or accepting orders.
+Open `http://localhost:4174`. On first startup, the app creates the admin account when both bootstrap variables are set and no admin exists. Remove ADMIN_EMAIL and ADMIN_PASSWORD from the environment after successful first startup.
 
-## Next milestones
+Persistent named volumes:
+- `nexio-data`: SQLite catalogue, admin accounts and sessions.
+- `nexio-uploads`: uploaded product images.
 
-1. Confirm business identity, contact details, delivery and return policies.
-2. Build a supplier-backed catalogue with verified specifications, variants, stock and prices.
-3. Add order management, customer accounts and secure checkout/payment integrations.
-4. Add transactional email, delivery workflow, analytics, privacy and legal pages.
-5. Add automated functional, accessibility, responsive and visual regression coverage after core workflows exist.
+```bash
+docker compose logs -f
+docker compose ps
+docker compose down       # keeps data volumes
+docker compose down -v    # DELETES database and uploaded images
+```
+
+Back up both volumes before moving hosts:
+
+```bash
+docker run --rm -v nexio-data:/data -v "$PWD":/backup alpine tar czf /backup/nexio-data.tgz -C /data .
+docker run --rm -v nexio-uploads:/uploads -v "$PWD":/backup alpine tar czf /backup/nexio-uploads.tgz -C /uploads .
+```
+
+## Commercial workflow boundary
+
+The cart submits a **quote/order enquiry**, not a paid order. It captures customer contact details and a product/quantity/price snapshot, then appears in the admin inbox. No payment is collected and no stock is reserved. Payment processing, customer accounts, transactional email, delivery pricing, tax invoices and supplier-synchronised stock require real provider/business integrations and are not simulated.
+
+Seed products and imagery are illustrative. Verify supplier data, product specifications, prices, availability, business contact details, delivery and return policies before commercial use.
+
+## Admin account
+
+For local development use `npm run admin:create`. In Docker, bootstrap once with `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` (minimum 14 characters) in `.env`, then remove both values after the first account is created.
 
 ## Structure
 
-- `index.html` — application entry document
-- `src/main.js` — storefront rendering, state and interactions
-- `src/catalog.js` — category and product data
-- `src/copy.js` — Albanian and English interface copy
-- `src/styles.css` — responsive design system
+- `src/main.js` — storefront routes, cart, wishlist and quote submission
+- `src/catalog.js` — seed catalogue and categories
+- `src/admin.js` — admin workspace and quote-request inbox
+- `server/index.js` — API, SQLite persistence, authentication and uploads
+- `Dockerfile` / `docker-compose.yml` — container build and persistent runtime
