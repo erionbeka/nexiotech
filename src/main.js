@@ -5,7 +5,7 @@ import "./styles.css";
 import "./experience.css";
 
 const app = document.querySelector("#app");
-const state = { lang:"sq", adminEdit:null, adminQuery:"", adminReady:false, adminAuthenticated:false, adminEmail:null, csrfToken:null, adminRequests:[], filter:"all", industry:null, mode:null, query:"", recCategory:"all", catalogPage:0, recPage:0, cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null, heroSlide:0 };
+const state = { lang:"sq", adminEdit:null, adminQuery:"", adminReady:false, adminAuthenticated:false, adminEmail:null, csrfToken:null, adminRequests:[], catalogLoaded:false, filter:"all", industry:null, mode:null, query:"", recCategory:"all", catalogPage:0, recPage:0, cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null, heroSlide:0 };
 const t = (key) => copy[state.lang][key] ?? key;
 const money = (value) => new Intl.NumberFormat(state.lang === "sq" ? "de-DE" : "en-IE",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(value);
 const safe = (value) => String(value).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -23,6 +23,7 @@ async function apiRequest(url, options={}) {
 async function loadPublicProducts(){
  try{const rows=await apiRequest("/api/products");if(Array.isArray(rows)&&routeFromHash().type!=="admin")products=rows;}
  catch(error){console.warn("Product API unavailable; using the illustrative local catalogue.",error);}
+ finally{state.catalogLoaded=true;}
 }
 async function loadAdmin(){
  try{
@@ -143,7 +144,7 @@ function render(){
  document.documentElement.lang=state.lang;
  state.route=routeFromHash();
  if(state.route.type==="admin"){renderAdmin();return}
- if(state.route.type==="product"){const p=products.find(x=>x.id===state.route.id);if(p){renderProductPage(p);return}go("#/");return}
+ if(state.route.type==="product"){const p=products.find(x=>x.id===state.route.id);if(p){renderProductPage(p);return}if(!state.catalogLoaded){app.innerHTML=`<main class="container" aria-live="polite"><p role="status">${state.lang==="sq"?"Duke ngarkuar produktin…":"Loading product…"}</p></main>`;return}go("#/");return}
  if(state.route.type==="category"){renderCategoryPage(state.route.id);return}
  const shown=visibleProducts();
  const categoryProducts=categories.filter(c=>products.some(p=>p.category===c.id));
@@ -179,7 +180,7 @@ function renderModal(){const type=state.modal.type;if(type==="quote-success"){re
  const items=type==="wishlist"?state.saved.map(id=>({...products.find(p=>p.id===id),qty:1})):state.cart.map(x=>({...products.find(p=>p.id===x.id),qty:x.qty})).filter(p=>p.id);const title=type==="wishlist"?t("saved"):t("cart");if(!items.length)return modalShell(`<h2>${title}</h2><p class="empty-state">${type==="wishlist"?t("emptySaved"):t("emptyCart")}</p>`);const total=state.cart.reduce((s,x)=>s+(products.find(p=>p.id===x.id)?.price??0)*x.qty,0);return modalShell(`<h2>${title}</h2><div class="modal-items">${items.map(p=>`<div class="modal-item"><img src="${safe(p.image)}" alt=""><div class="modal-item-info"><strong>${safe(productName(p))}</strong><small>${money(p.price)}</small></div>${type==="cart"?`<div class="quantity"><button data-action="quantity" data-id="${p.id}" data-delta="-1">−</button><span>${p.qty}</span><button data-action="quantity" data-id="${p.id}" data-delta="1">+</button></div>`:""}<button class="remove-button" data-action="remove-${type}" data-id="${p.id}">${t("remove")}</button></div>`).join("")}</div>${type==="cart"?`<div class="cart-total"><strong>${t("total")}</strong><strong>${money(total)}</strong></div><p class="catalogue-note">${t("checkoutNote")}</p><button class="button button-orange" data-action="checkout">${t("continue")}</button>`:""}`)}
 function toast(message){const el=document.querySelector("#toast");if(!el)return;el.textContent=message;el.classList.add("visible");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("visible"),2200)}
 function openModal(type,id=null){state.modal={type,id};render()}
-function addToCart(id){const item=state.cart.find(x=>x.id===id);item?item.qty++:state.cart.push({id,qty:1});persist();render();toast(t("added"))}
+function addToCart(id){const item=state.cart.find(x=>x.id===id);if(item){if(item.qty>=99){toast(state.lang==="sq"?"Maksimumi është 99 copë për produkt.":"Maximum quantity is 99 per product.");return}item.qty++}else state.cart.push({id,qty:1});persist();render();toast(t("added"))}
 function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="language"){state.lang=lang;render()}
  if(action==="admin-new"){state.adminEdit=null;render()}
@@ -208,7 +209,7 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="close"||action==="backdrop"){state.modal=null;render()}
  if(action==="remove-cart"){state.cart=state.cart.filter(x=>x.id!==id);persist();render()}
  if(action==="remove-wishlist"){state.saved=state.saved.filter(x=>x!==id);persist();render()}
- if(action==="quantity"){const item=state.cart.find(x=>x.id===id);if(item)item.qty+=Number(delta);state.cart=state.cart.filter(x=>x.qty>0);persist();render()}
+ if(action==="quantity"){const item=state.cart.find(x=>x.id===id);if(item){const next=item.qty+Number(delta);if(next>99){toast(state.lang==="sq"?"Maksimumi është 99 copë për produkt.":"Maximum quantity is 99 per product.");return}item.qty=next}state.cart=state.cart.filter(x=>x.qty>0);persist();render()}
  if(action==="checkout"){state.modal={type:"checkout"};render()}
 }
 app.addEventListener("click",event=>{const button=event.target.closest("[data-action]");if(button){if(button.dataset.action==="backdrop"&&button!==event.target)return;event.preventDefault();handleAction(button)}});
