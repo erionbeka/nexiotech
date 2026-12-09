@@ -209,17 +209,21 @@ try {
   const uploadPromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST",
     { timeout: 10000 }
-  );
+  ).catch(error => ({ waitError: error.message }));
   const createPromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/products") && response.request().method() === "POST",
     { timeout: 10000 }
-  );
+  ).catch(error => ({ waitError: error.message }));
   await productForm.locator('button[type="submit"]').click();
   const submitDiagnostic = await adminPage.evaluate(() => window.__nexioProductSubmit);
   assert(submitDiagnostic?.defaultPreventedAfterDispatch === true,
     "Product form submit was not intercepted: " + JSON.stringify(submitDiagnostic) +
-    "; current URL: " + location.href);
+    "; form connected: " + await productForm.evaluate(form => form.isConnected) +
+    "; app contains form: " + await productForm.evaluate(form => document.querySelector("#app")?.contains(form)) +
+    "; current URL: " + await adminPage.url());
   const [uploadResponse, createResponse] = await Promise.all([uploadPromise, createPromise]);
+  assert(!uploadResponse.waitError, "Product image upload request was not observed: " + uploadResponse.waitError);
+  assert(!createResponse.waitError, "Product creation request was not observed: " + createResponse.waitError);
   assert(uploadResponse.status() === 201, `Product image upload returned HTTP ${uploadResponse.status()}.`);
   assert(createResponse.status() === 201, `Product creation returned HTTP ${createResponse.status()}.`);
   const createdProduct = await createResponse.json();
