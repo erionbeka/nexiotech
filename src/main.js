@@ -39,8 +39,26 @@ async function loadAdmin(){
  }catch(error){state.adminAuthenticated=false;}
  renderAdmin();
 }
+async function handleAdminProductSubmit(event){
+ event.preventDefault();const form=event.target,fd=new FormData(form),editing=products.find(p=>p.id===state.adminEdit);
+  const id=String(fd.get("sku")||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,"-");
+  const price=Number(fd.get("price")),oldRaw=fd.get("oldPrice"),oldPrice=oldRaw===""?null:Number(oldRaw);
+  if(oldPrice!==null&&oldPrice<=price){toast(state.lang==="sq"?"Çmimi i vjetër duhet të jetë më i lartë.":"Old price must be higher than current price.");return;}
+  let image=String(fd.get("image")||"").trim();
+  try{
+   const imageFile=fd.get("imageFile");
+   if(imageFile&&imageFile.size){const upload=new FormData();upload.append("image",imageFile);const result=await apiRequest("/api/admin/uploads",{method:"POST",body:upload});image=result.url;}
+   const item={id:editing?.id||id,brand:String(fd.get("brand")).trim(),category:String(fd.get("category")),sq:String(fd.get("sq")).trim(),en:String(fd.get("en")).trim(),price,oldPrice,image,stock:Math.max(0,Number(fd.get("stock")||0)),descriptionSq:String(fd.get("descriptionSq")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),featured:fd.has("featured"),newArrival:fd.has("newArrival"),status:String(fd.get("status")||"active")};
+   if(!item.id||!item.brand||!item.sq||!item.en||!item.image||!Number.isFinite(price)||price<0){toast(state.lang==="sq"?"Kontrollo fushat e detyrueshme dhe foton.":"Check required fields and product image.");return;}
+   const saved=await apiRequest(editing?"/api/admin/products/"+encodeURIComponent(editing.id):"/api/admin/products",{method:editing?"PUT":"POST",body:JSON.stringify(item)});
+   products=editing?products.map(p=>p.id===editing.id?saved:p):[saved,...products];state.adminEdit=null;state.adminQuery="";renderAdmin();toast(state.lang==="sq"?"Produkti u ruajt në server.":"Product saved to the shared catalogue.");
+  }catch(e){toast(e.message);}
+ 
+}
 function renderAdmin(){
  app.innerHTML=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail,requests:state.adminRequests,requestTotal:state.adminRequestTotal,requestQuery:state.adminRequestQuery,requestStatus:state.adminRequestStatus,requestOffset:state.adminRequestOffset,requestLimit:state.adminRequestLimit});
+ const productForm=app.querySelector("#admin-product-form");
+ if(productForm)productForm.addEventListener("submit",handleAdminProductSubmit);
  if(!state.adminReady){state.adminReady=true;loadAdmin();}
 }
 function persist(){localStorage.setItem("nexio-cart",JSON.stringify(state.cart));localStorage.setItem("nexio-saved",JSON.stringify(state.saved))}
@@ -259,20 +277,6 @@ document.addEventListener("submit",async event=>{
   const error=document.querySelector("#admin-login-error");if(error)error.textContent="";
   try{const auth=await apiRequest("/api/auth/login",{method:"POST",body:JSON.stringify({email:fd.get("email"),password:fd.get("password")})});state.adminAuthenticated=true;state.adminEmail=auth.email;state.csrfToken=auth.csrfToken;products=await apiRequest("/api/admin/products");await loadAdminRequests();state.adminEdit=null;renderAdmin();}
   catch(e){if(error)error.textContent=e.message;}
- }else if(event.target.id==="admin-product-form"){
-  event.preventDefault();const form=event.target,fd=new FormData(form),editing=products.find(p=>p.id===state.adminEdit);
-  const id=String(fd.get("sku")||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,"-");
-  const price=Number(fd.get("price")),oldRaw=fd.get("oldPrice"),oldPrice=oldRaw===""?null:Number(oldRaw);
-  if(oldPrice!==null&&oldPrice<=price){toast(state.lang==="sq"?"Çmimi i vjetër duhet të jetë më i lartë.":"Old price must be higher than current price.");return;}
-  let image=String(fd.get("image")||"").trim();
-  try{
-   const imageFile=fd.get("imageFile");
-   if(imageFile&&imageFile.size){const upload=new FormData();upload.append("image",imageFile);const result=await apiRequest("/api/admin/uploads",{method:"POST",body:upload});image=result.url;}
-   const item={id:editing?.id||id,brand:String(fd.get("brand")).trim(),category:String(fd.get("category")),sq:String(fd.get("sq")).trim(),en:String(fd.get("en")).trim(),price,oldPrice,image,stock:Math.max(0,Number(fd.get("stock")||0)),descriptionSq:String(fd.get("descriptionSq")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),featured:fd.has("featured"),newArrival:fd.has("newArrival"),status:String(fd.get("status")||"active")};
-   if(!item.id||!item.brand||!item.sq||!item.en||!item.image||!Number.isFinite(price)||price<0){toast(state.lang==="sq"?"Kontrollo fushat e detyrueshme dhe foton.":"Check required fields and product image.");return;}
-   const saved=await apiRequest(editing?"/api/admin/products/"+encodeURIComponent(editing.id):"/api/admin/products",{method:editing?"PUT":"POST",body:JSON.stringify(item)});
-   products=editing?products.map(p=>p.id===editing.id?saved:p):[saved,...products];state.adminEdit=null;state.adminQuery="";renderAdmin();toast(state.lang==="sq"?"Produkti u ruajt në server.":"Product saved to the shared catalogue.");
-  }catch(e){toast(e.message);}
  }else if(event.target.id==="checkout-form"){
   event.preventDefault();const form=event.target,fd=new FormData(form),submit=form.querySelector('button[type="submit"]');if(submit)submit.disabled=true;
   try{

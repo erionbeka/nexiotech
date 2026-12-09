@@ -16,7 +16,7 @@ import { products as seedProducts } from "../src/catalog.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
-const dataDir = path.resolve(process.env.DATA_DIR || path.join(root, "data"));
+const dataDir = path.resolve(root, process.env.DATA_DIR || "data");
 const uploadDir = path.resolve(process.env.UPLOAD_DIR || path.join(root, "public", "uploads"));
 await mkdir(dataDir, { recursive: true });
 await mkdir(uploadDir, { recursive: true });

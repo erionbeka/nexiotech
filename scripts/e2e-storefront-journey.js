@@ -196,31 +196,15 @@ try {
     }))
   }));
   assert(formValidity.valid, "Product form is invalid before submission: " + JSON.stringify(formValidity.invalid));
-  await productForm.evaluate(form => {
-    window.__nexioProductSubmit = null;
-    form.addEventListener("submit", event => {
-      const detail = { id: event.target.id, defaultPreventedAtCapture: event.defaultPrevented };
-      queueMicrotask(() => {
-        detail.defaultPreventedAfterDispatch = event.defaultPrevented;
-        window.__nexioProductSubmit = detail;
-      });
-    }, { capture: true, once: true });
-  });
   const uploadPromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST",
     { timeout: 10000 }
-  ).catch(error => ({ waitError: error.message }));
+  );
   const createPromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/products") && response.request().method() === "POST",
     { timeout: 10000 }
-  ).catch(error => ({ waitError: error.message }));
+  );
   await productForm.locator('button[type="submit"]').click();
-  const submitDiagnostic = await adminPage.evaluate(() => window.__nexioProductSubmit);
-  assert(submitDiagnostic?.defaultPreventedAfterDispatch === true,
-    "Product form submit was not intercepted: " + JSON.stringify(submitDiagnostic) +
-    "; form connected: " + await productForm.evaluate(form => form.isConnected) +
-    "; app contains form: " + await productForm.evaluate(form => document.querySelector("#app")?.contains(form)) +
-    "; current URL: " + await adminPage.url());
   const [uploadResponse, createResponse] = await Promise.all([uploadPromise, createPromise]);
   assert(!uploadResponse.waitError, "Product image upload request was not observed: " + uploadResponse.waitError);
   assert(!createResponse.waitError, "Product creation request was not observed: " + createResponse.waitError);
