@@ -58,10 +58,23 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
+      - name: Start local HTTPS proxy for secure-session browser tests
+        run: |
+          openssl req -x509 -newkey rsa:2048 -keyout /tmp/nexio-test.key -out /tmp/nexio-test.crt -days 1 -nodes -subj "/CN=localhost"
+          NEXIO_PROXY_KEY=/tmp/nexio-test.key NEXIO_PROXY_CERT=/tmp/nexio-test.crt node scripts/https-test-proxy.js >/tmp/nexio-https-proxy.log 2>&1 &
+          echo $! >/tmp/nexio-https-proxy.pid
+          for attempt in $(seq 1 20); do
+            if curl -kfsS https://localhost:4443/api/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -kfsS https://localhost:4443/api/health
       - name: Run full storefront-to-admin browser journey
         env:
-          NEXIO_TEST_URL: http://localhost:4174
+          NEXIO_TEST_URL: http://127.0.0.1:4174
+          NEXIO_BROWSER_URL: https://localhost:4443
         run: node scripts/e2e-storefront-journey.js
-      - name: Stop smoke-test container
+      - name: Stop smoke-test container and HTTPS proxy
         if: always()
-        run: docker rm -f nexio-ci || true
+        run: |
+          if [ -f /tmp/nexio-https-proxy.pid ]; then kill "$(cat /tmp/nexio-https-proxy.pid)" || true; fi
+          docker rm -f nexio-ci || true
