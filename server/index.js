@@ -1,0 +1,184 @@
+import "dotenv/config";
+import express from "express";
+import session from "express-session";
+import SQLiteStoreFactory from "connect-sqlite3";
+import Database from "better-sqlite3";
+import bcrypt from "bcryptjs";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import multer from "multer";
+import { fileTypeFromBuffer } from "file-type";
+import { randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { products as seedProducts } from "../src/catalog.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, "..");
+const dataDir = path.resolve(process.env.DATA_DIR || path.join(root, "data"));
+const uploadDir = path.resolve(process.env.UPLOAD_DIR || path.join(root, "public", "uploads"));
+await mkdir(dataDir, { recursive: true });
+await mkdir(uploadDir, { recursive: true });
+
+const production = process.env.NODE_ENV === "production";
+const sessionSecret = process.env.SESSION_SECRET;
+if (production && (!sessionSecret || sessionSecret.length < 32)) {
+  throw new Error("SESSION_SECRET must be set to a random value of at least 32 characters in production.");
+}
+
+const db = new Database(path.join(dataDir, "nexio.sqlite"));
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
+db.exec(`
+ CREATE TABLE IF NOT EXISTS products (
+  id TEXT PRIMARY KEY, brand TEXT NOT NULL, category TEXT NOT NULL,
+  sq TEXT NOT NULL, en TEXT NOT NULL, price REAL NOT NULL CHECK(price >= 0),
+  oldPrice REAL, image TEXT NOT NULL, label TEXT DEFAULT '', featured INTEGER DEFAULT 0,
+  newArrival INTEGER DEFAULT 0, status TEXT NOT NULL DEFAULT 'active',
+  stock INTEGER NOT NULL DEFAULT 0, descriptionSq TEXT DEFAULT '', descriptionEn TEXT DEFAULT '',
+  createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+ );
+ CREATE TABLE IF NOT EXISTS admins (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE,
+  passwordHash TEXT NOT NULL, createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+ );
+`);
+const count = db.prepare("SELECT COUNT(*) AS count FROM products").get().count;
+if (!count) {
+ const insert = db.prepare(`INSERT INTO products
+ (id,brand,category,sq,en,price,oldPrice,image,label,featured,newArrival,status,stock,descriptionSq,descriptionEn)
+ VALUES (@id,@brand,@category,@sq,@en,@price,@oldPrice,@image,@label,@featured,@newArrival,@status,@stock,@descriptionSq,@descriptionEn)`);
+ const seed = db.transaction(rows => rows.forEach(p => insert.run({
+  id:p.id, brand:p.brand, category:p.category, sq:p.sq, en:p.en, price:p.price,
+  oldPrice:p.oldPrice ?? null, image:p.image, label:p.label ?? "",
+  featured:p.featured ? 1 : 0, newArrival:p.newArrival ? 1 : 0,
+  status:"active", stock:0, descriptionSq:"", descriptionEn:""
+ })));
+ seed(seedProducts);
+}
+const adminCount = db.prepare("SELECT COUNT(*) AS count FROM admins").get().count;
+if (!adminCount && production && (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD)) {
+ throw new Error("No admin exists. Set ADMIN_EMAIL and ADMIN_PASSWORD once to bootstrap the first admin account.");
+}
+if (!adminCount && process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
+ const email = process.env.ADMIN_EMAIL.trim().toLowerCase();
+ if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || process.env.ADMIN_PASSWORD.length < 14) {
+  throw new Error("Initial admin email is invalid or ADMIN_PASSWORD is shorter than 14 characters.");
+ }
+ db.prepare("INSERT INTO admins(email,passwordHash) VALUES (?,?)").run(email, bcrypt.hashSync(process.env.ADMIN_PASSWORD, 12));
+ console.info("Created the initial Nexio admin account from environment configuration.");
+}
+
+const app = express();
+app.disable("x-powered-by");
+if (production) app.set("trust proxy", 1);
+app.use(helmet({
+ contentSecurityPolicy: { directives: {
+  defaultSrc:["'self'"], scriptSrc:["'self'"], styleSrc:["'self'","'unsafe-inline'","https://fonts.googleapis.com"],
+  fontSrc:["'self'","https://fonts.gstatic.com","data:"], imgSrc:["'self'","data:","https:"],
+  connectSrc:["'self'"], objectSrc:["'none'"], frameAncestors:["'none'"], baseUri:["'self'"], formAction:["'self'"]
+ } },
+ crossOriginEmbedderPolicy:false
+}));
+app.use(express.json({ limit:"1mb" }));
+const SQLiteStore = SQLiteStoreFactory(session);
+app.use(session({
+ name:"nexio.sid", secret:sessionSecret || "development-only-change-this-secret",
+ resave:false, saveUninitialized:false,
+ store:new SQLiteStore({ db:"sessions.sqlite", dir:dataDir, concurrentDB:true }),
+ cookie:{ httpOnly:true, sameSite:"lax", secure:production, maxAge:8*60*60*1000 }
+}));
+
+const loginLimiter = rateLimit({ windowMs:15*60*1000, limit:8, standardHeaders:"draft-8", legacyHeaders:false });
+const publicProduct = row => row && ({...row, featured:!!row.featured, newArrival:!!row.newArrival, stock:Number(row.stock)});
+const allProducts = db.prepare("SELECT * FROM products ORDER BY createdAt DESC, id");
+const activeProducts = db.prepare("SELECT * FROM products WHERE status='active' ORDER BY createdAt DESC, id");
+const findAdmin = db.prepare("SELECT id,email,passwordHash FROM admins WHERE email=?");
+function requireAdmin(req,res,next) {
+ if (!req.session.adminId) return res.status(401).json({error:"Authentication required."});
+ next();
+}
+function requireCsrf(req,res,next) {
+ const origin=req.get("origin");
+ if (origin && origin !== `${req.protocol}://${req.get("host")}`) return res.status(403).json({error:"Invalid request origin."});
+ if (!req.session.csrfToken || req.get("x-csrf-token") !== req.session.csrfToken) return res.status(403).json({error:"Invalid security token. Refresh and try again."});
+ next();
+}
+function makeCsrf(req) {
+ req.session.csrfToken ||= randomUUID();
+ return req.session.csrfToken;
+}
+function cleanProduct(input) {
+ const p=input||{};
+ const id=String(p.id||"").trim().toLowerCase();
+ const brand=String(p.brand||"").trim();
+ const category=String(p.category||"").trim();
+ const sq=String(p.sq||"").trim(), en=String(p.en||"").trim();
+ const price=Number(p.price), oldPrice=p.oldPrice==null||p.oldPrice===""?null:Number(p.oldPrice);
+ const stock=Number(p.stock||0), image=String(p.image||"").trim();
+ if (!/^[a-z0-9_-]{2,80}$/.test(id)) throw new Error("SKU must be 2–80 characters using letters, numbers, hyphens or underscores.");
+ if (!brand||brand.length>100||!category||category.length>80||!sq||sq.length>160||!en||en.length>160) throw new Error("Complete the required product fields.");
+ if (!Number.isFinite(price)||price<0||price>10000000) throw new Error("Enter a valid product price.");
+ if (oldPrice!==null&&(!Number.isFinite(oldPrice)||oldPrice<=price)) throw new Error("The old price must be higher than the current price.");
+ if (!Number.isInteger(stock)||stock<0||stock>10000000) throw new Error("Enter a valid stock quantity.");
+ if (!/^https:\/\//i.test(image) && !/^\/uploads\/[a-zA-Z0-9._-]+$/.test(image)) throw new Error("Use an HTTPS image URL or upload a product image.");
+ return {id,brand,category,sq,en,price,oldPrice,image,label:oldPrice?"OFFER":"",featured:p.featured?1:0,newArrival:p.newArrival?1:0,status:p.status==="archived"?"archived":"active",stock,descriptionSq:String(p.descriptionSq||"").slice(0,5000),descriptionEn:String(p.descriptionEn||"").slice(0,5000)};
+}
+
+app.get("/api/health", (_req,res)=>res.json({ok:true}));
+app.get("/api/products", (_req,res)=>res.json(activeProducts.all().map(publicProduct)));
+app.get("/api/auth/me", (req,res)=>res.json({authenticated:!!req.session.adminId,email:req.session.adminEmail||null,csrfToken:makeCsrf(req)}));
+app.post("/api/auth/login",loginLimiter,async(req,res)=>{
+ const email=String(req.body?.email||"").trim().toLowerCase(), password=String(req.body?.password||"");
+ const admin=findAdmin.get(email);
+ if(!admin||!(await bcrypt.compare(password,admin.passwordHash))) return res.status(401).json({error:"Email or password is incorrect."});
+ req.session.regenerate(err=>{
+  if(err)return res.status(500).json({error:"Could not create a secure session."});
+  req.session.adminId=admin.id; req.session.adminEmail=admin.email; req.session.csrfToken=randomUUID();
+  req.session.save(e=>e?res.status(500).json({error:"Could not save session."}):res.json({authenticated:true,email:admin.email,csrfToken:req.session.csrfToken}));
+ });
+});
+app.post("/api/auth/logout",requireAdmin,requireCsrf,(req,res)=>req.session.destroy(err=>{
+ res.clearCookie("nexio.sid",{httpOnly:true,sameSite:"lax",secure:production});
+ if(err)return res.status(500).json({error:"Could not end session."});
+ res.json({ok:true});
+}));
+app.get("/api/admin/products",requireAdmin,(_req,res)=>res.json(allProducts.all().map(publicProduct)));
+app.post("/api/admin/products",requireAdmin,requireCsrf,(req,res)=>{
+ try{
+  const p=cleanProduct(req.body);
+  db.prepare(`INSERT INTO products(id,brand,category,sq,en,price,oldPrice,image,label,featured,newArrival,status,stock,descriptionSq,descriptionEn)
+  VALUES(@id,@brand,@category,@sq,@en,@price,@oldPrice,@image,@label,@featured,@newArrival,@status,@stock,@descriptionSq,@descriptionEn)`).run(p);
+  res.status(201).json(publicProduct(db.prepare("SELECT * FROM products WHERE id=?").get(p.id)));
+ }catch(e){res.status(e.code==="SQLITE_CONSTRAINT_PRIMARYKEY"?409:400).json({error:e.message.includes("UNIQUE")?"That SKU already exists.":e.message});}
+});
+app.put("/api/admin/products/:id",requireAdmin,requireCsrf,(req,res)=>{
+ try{
+  const p=cleanProduct({...req.body,id:req.params.id});
+  const result=db.prepare(`UPDATE products SET brand=@brand,category=@category,sq=@sq,en=@en,price=@price,oldPrice=@oldPrice,image=@image,label=@label,featured=@featured,newArrival=@newArrival,status=@status,stock=@stock,descriptionSq=@descriptionSq,descriptionEn=@descriptionEn,updatedAt=CURRENT_TIMESTAMP WHERE id=@id`).run(p);
+  if(!result.changes)return res.status(404).json({error:"Product not found."});
+  res.json(publicProduct(db.prepare("SELECT * FROM products WHERE id=?").get(p.id)));
+ }catch(e){res.status(400).json({error:e.message});}
+});
+app.delete("/api/admin/products/:id",requireAdmin,requireCsrf,(req,res)=>{
+ const result=db.prepare("DELETE FROM products WHERE id=?").run(req.params.id);
+ if(!result.changes)return res.status(404).json({error:"Product not found."});
+ res.json({ok:true});
+});
+
+const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024,files:1}});
+app.post("/api/admin/uploads",requireAdmin,requireCsrf,upload.single("image"),async(req,res)=>{
+ if(!req.file)return res.status(400).json({error:"Choose an image first."});
+ const type=await fileTypeFromBuffer(req.file.buffer);
+ const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
+ if(!type||!allowed[type.mime])return res.status(415).json({error:"Only JPEG, PNG, WebP and AVIF images are allowed."});
+ const name=`${randomUUID()}.${allowed[type.mime]}`;
+ await writeFile(path.join(uploadDir,name),req.file.buffer,{flag:"wx",mode:0o644});
+ res.status(201).json({url:`/uploads/${name}`});
+});
+app.use("/uploads",express.static(uploadDir,{immutable:true,maxAge:"1y",fallthrough:false}));
+app.use(express.static(path.join(root,"dist"),{index:false}));
+app.get("*",(req,res)=>res.sendFile(path.join(root,"dist","index.html")));
+const port=Number(process.env.PORT||4174);
+app.listen(port,"0.0.0.0",()=>console.info(`Nexio Tech server listening on ${port}`));

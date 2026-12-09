@@ -3,5 +3,8 @@ dist/
 .env
 .env.*
 !.env.example
-.DS_Store
-*.log
+data/
+public/uploads/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

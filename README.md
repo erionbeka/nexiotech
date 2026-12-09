@@ -8,6 +8,7 @@ Albanian-first, English-second technology storefront concept for customers in Ko
 - Responsive storefront with category navigation, search, product cards and product details.
 - SQ / EN language switching.
 - Browser-persisted demo cart and wishlist.
+- SQLite-backed shared product catalogue, secure admin sessions and local product image uploads.
 - Clear prototype messaging where ordering, stock and availability are not connected.
 - No customer accounts, payment collection or real order submission yet.
 
@@ -15,8 +16,13 @@ Albanian-first, English-second technology storefront concept for customers in Ko
 
 ```bash
 npm install
-npm run dev
+cp .env.example .env
+# Set SESSION_SECRET in .env, then create the first admin account:
+npm run admin:create
+npm run dev:all
 ```
+
+The frontend runs on Vite and the API runs on port 4174. The development server proxies API and image requests to the backend.
 
 Create a production build with `npm run build`, then preview it with `npm run preview`.
 
@@ -28,10 +34,9 @@ Products, imagery, prices, discounts and availability are illustrative placehold
 
 1. Confirm business identity, contact details, delivery and return policies.
 2. Build a supplier-backed catalogue with verified specifications, variants, stock and prices.
-3. Add backend API, database, product administration and order management.
-4. Implement customer accounts and secure checkout/payment integrations.
-5. Add transactional email, delivery workflow, analytics, privacy and legal pages.
-6. Add automated functional, accessibility, responsive and visual regression coverage after core workflows exist.
+3. Add order management, customer accounts and secure checkout/payment integrations.
+4. Add transactional email, delivery workflow, analytics, privacy and legal pages.
+5. Add automated functional, accessibility, responsive and visual regression coverage after core workflows exist.
 
 ## Structure
 

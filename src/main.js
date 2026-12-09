@@ -1,36 +1,63 @@
-import { categories, industrySolutions, products } from "./catalog.js";
+import { categories, industrySolutions, products as seedProducts } from "./catalog.js";
+import { renderAdminPage } from "./admin.js";
 import { copy } from "./copy.js";
 import "./styles.css";
 import "./experience.css";
 
 const app = document.querySelector("#app");
-const state = { lang:"sq", filter:"all", industry:null, mode:null, query:"", recCategory:"all", catalogPage:0, recPage:0, cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null, heroSlide:0 };
+const state = { lang:"sq", adminEdit:null, adminQuery:"", adminReady:false, adminAuthenticated:false, adminEmail:null, csrfToken:null, filter:"all", industry:null, mode:null, query:"", recCategory:"all", catalogPage:0, recPage:0, cart:readStore("nexio-cart",[]), saved:readStore("nexio-saved",[]), modal:null, heroSlide:0 };
 const t = (key) => copy[state.lang][key] ?? key;
 const money = (value) => new Intl.NumberFormat(state.lang === "sq" ? "de-DE" : "en-IE",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(value);
 const safe = (value) => String(value).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function readStore(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
+let products = seedProducts.map(p=>({...p,status:"active",stock:0}));
+async function apiRequest(url, options={}) {
+ const headers={...(options.headers||{})};
+ if(options.body && !(options.body instanceof FormData)) headers["Content-Type"]="application/json";
+ if(options.method && !["GET","HEAD"].includes(options.method.toUpperCase()) && state.csrfToken) headers["X-CSRF-Token"]=state.csrfToken;
+ const response=await fetch(url,{credentials:"same-origin",...options,headers});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"The request could not be completed.");
+ return data;
+}
+async function loadPublicProducts(){
+ try{const rows=await apiRequest("/api/products");if(Array.isArray(rows)&&routeFromHash().type!=="admin")products=rows;}
+ catch(error){console.warn("Product API unavailable; using the illustrative local catalogue.",error);}
+}
+async function loadAdmin(){
+ try{
+  const auth=await apiRequest("/api/auth/me");
+  state.adminAuthenticated=auth.authenticated;state.adminEmail=auth.email;state.csrfToken=auth.csrfToken;
+  if(state.adminAuthenticated)products=await apiRequest("/api/admin/products");
+ }catch(error){state.adminAuthenticated=false;}
+ renderAdmin();
+}
+function renderAdmin(){
+ app.innerHTML=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail});
+ if(!state.adminReady){state.adminReady=true;loadAdmin();}
+}
 function persist(){localStorage.setItem("nexio-cart",JSON.stringify(state.cart));localStorage.setItem("nexio-saved",JSON.stringify(state.saved))}
 function productName(p){return p[state.lang]}
 function productCard(p){
  const saved=state.saved.includes(p.id),badge=p.oldPrice?(state.lang==="sq"?"OFERTË":"OFFER"):p.newArrival?(state.lang==="sq"?"I RI":"NEW"):p.label;
  return `<article class="product-card"><div class="product-visual">${badge?`<span class="product-label ${p.oldPrice?"is-sale":""}">${safe(badge)}</span>`:""}<button class="save-button ${saved?"is-saved":""}" data-action="save" data-id="${p.id}" aria-label="Save product">${saved?"♥":"♡"}</button><a class="product-open" href="#/product/${p.id}"><img src="${safe(p.image)}" alt="${safe(productName(p))}" loading="lazy"></a></div><div class="product-info"><h3><a class="product-title-link" href="#/product/${p.id}">${safe(productName(p))}</a></h3><div class="product-buyline"><div class="product-price-wrap"><strong class="product-price">${money(p.price)}</strong>${p.oldPrice?`<del>${money(p.oldPrice)}</del><span class="product-sale-badge">-${Math.round((1-p.price/p.oldPrice)*100)}%</span>`:""}</div></div><div class="product-actions"><button class="product-add-button" data-action="add" data-id="${p.id}"><span>+</span><span>${state.lang==="sq"?"Shto në shportë":"Add to cart"}</span></button></div></div></article>`;
 }
-function routeFromHash(){const h=location.hash||"";let m=h.match(/^#\/product\/([^/?#]+)/);if(m)return {type:"product",id:decodeURIComponent(m[1])};m=h.match(/^#\/category\/([^/?#]+)/);if(m)return {type:"category",id:decodeURIComponent(m[1])};return {type:"home"}}
+function routeFromHash(){const h=location.hash||"";let m=h.match(/^#\/product\/([^/?#]+)/);if(m)return {type:"product",id:decodeURIComponent(m[1])};m=h.match(/^#\/category\/([^/?#]+)/);if(m)return {type:"category",id:decodeURIComponent(m[1])};if(h==="#/admin"||h.startsWith("#/admin?"))return {type:"admin"};return {type:"home"}}
 function go(path){if(location.hash===path){state.route=routeFromHash();render()}else location.hash=path}
 function renderProductPage(p){
  const c=categories.find(x=>x.id===p.category),related=products.filter(x=>x.id!==p.id&&x.category===p.category).slice(0,5);
- app.innerHTML=`<header class="site-header"><div class="header-main"><a class="brand-lockup" href="#/"><span class="brand-symbol">N</span><span>NEXIO<span class="brand-accent">TECH</span></span></a><div class="header-actions"><button class="header-action" data-action="wishlist">♡ <small>${t("saved")}</small></button><button class="header-action" data-action="cart">▣ <small>${t("cart")}</small></button><div class="language-switch"><button data-action="language" data-lang="sq">SQ</button>/<button data-action="language" data-lang="en">EN</button></div></div></div></header><main class="product-page container"><nav class="breadcrumbs"><a href="#/">Nexio Tech</a><span>›</span><a href="#/category/${p.category}">${c?.[state.lang]??p.category}</a><span>›</span><span>${safe(productName(p))}</span></nav><section class="product-detail-layout"><div class="product-gallery"><div class="product-gallery-main"><img src="${safe(p.image)}" alt="${safe(productName(p))}"></div><p class="gallery-caption">${state.lang==="sq"?"Foto ilustruese e katalogut":"Illustrative catalogue image"}</p></div><div class="product-purchase-panel"><span class="product-brand">${safe(p.brand)}</span><h1>${safe(productName(p))}</h1><div class="product-detail-pricing"><strong>${money(p.price)}</strong>${p.oldPrice?`<del>${money(p.oldPrice)}</del><span class="detail-discount">-${Math.round((1-p.price/p.oldPrice)*100)}%</span>`:""}</div><p class="product-tax-note">${state.lang==="sq"?"Çmim i listuar në EUR":"Listed price in EUR"}</p><hr><div class="product-availability"><b>●</b><div><strong>${state.lang==="sq"?"Disponueshmëria":"Availability"}</strong><small>${state.lang==="sq"?"Kontakto për konfirmim të stokut dhe dërgesës.":"Contact us to confirm stock and delivery."}</small></div></div><button class="button button-orange product-buy-cta" data-action="add" data-id="${p.id}">${state.lang==="sq"?"Shto në shportë":"Add to cart"} →</button><p class="product-order-note">${state.lang==="sq"?"Pagesa dhe porosia online nuk janë aktivizuar ende.":"Online checkout and payment are not yet enabled."}</p></div></section><section class="product-information"><nav class="product-info-tabs"><a href="#description">${state.lang==="sq"?"Përshkrimi":"Description"}</a><a href="#specifications">${state.lang==="sq"?"Detajet":"Details"}</a></nav><div class="product-info-columns"><div id="description"><h2>${state.lang==="sq"?"Përshkrimi":"Description"}</h2><p>${state.lang==="sq"?"Përshkrimi i verifikuar i produktit do të shtohet pasi të konfirmohen të dhënat nga furnizuesi.":"A verified product description will be added once supplier information is confirmed."}</p></div><div id="specifications"><h2>${state.lang==="sq"?"Detajet":"Details"}</h2><dl><div><dt>Brendi / Brand</dt><dd>${safe(p.brand)}</dd></div><div><dt>${state.lang==="sq"?"Kategoria":"Category"}</dt><dd>${safe(c?.[state.lang]??p.category)}</dd></div><div><dt>SKU</dt><dd>${safe(p.id.toUpperCase())}</dd></div></dl></div></div></section>${related.length?`<section class="related-products"><h2>${state.lang==="sq"?"Produkte të ngjashme":"Related products"}</h2><div class="product-grid">${related.map(productCard).join("")}</div></section>`:""}</main><footer class="site-footer"><div class="container footer-bottom"><span>© 2026 Nexio Tech</span><a href="mailto:info@nexiotech.com">info@nexiotech.com</a></div></footer>${state.modal?renderModal():""}<div class="toast" id="toast" role="status"></div>`;
+ app.innerHTML=`<header class="site-header"><div class="header-main"><a class="brand-lockup" href="#/"><span class="brand-symbol">N</span><span>NEXIO<span class="brand-accent">TECH</span></span></a><div class="header-actions"><button class="header-action" data-action="wishlist">♡ <small>${t("saved")}</small></button><button class="header-action" data-action="cart">▣ <small>${t("cart")}</small></button><div class="language-switch"><button data-action="language" data-lang="sq">SQ</button>/<button data-action="language" data-lang="en">EN</button></div></div></div></header><main class="product-page container"><nav class="breadcrumbs"><a href="#/">Nexio Tech</a><span>›</span><a href="#/category/${p.category}">${c?.[state.lang]??p.category}</a><span>›</span><span>${safe(productName(p))}</span></nav><section class="product-detail-layout"><div class="product-gallery"><div class="product-gallery-main"><img src="${safe(p.image)}" alt="${safe(productName(p))}"></div><p class="gallery-caption">${state.lang==="sq"?"Foto ilustruese e katalogut":"Illustrative catalogue image"}</p></div><div class="product-purchase-panel"><span class="product-brand">${safe(p.brand)}</span><h1>${safe(productName(p))}</h1><div class="product-detail-pricing"><strong>${money(p.price)}</strong>${p.oldPrice?`<del>${money(p.oldPrice)}</del><span class="detail-discount">-${Math.round((1-p.price/p.oldPrice)*100)}%</span>`:""}</div><p class="product-tax-note">${state.lang==="sq"?"Çmim i listuar në EUR":"Listed price in EUR"}</p><hr><div class="product-availability"><b>●</b><div><strong>${state.lang==="sq"?"Disponueshmëria":"Availability"}</strong><small>${state.lang==="sq"?"Kontakto për konfirmim të stokut dhe dërgesës.":"Contact us to confirm stock and delivery."}</small></div></div><button class="button button-orange product-buy-cta" data-action="add" data-id="${p.id}">${state.lang==="sq"?"Shto në shportë":"Add to cart"} →</button><p class="product-order-note">${state.lang==="sq"?"Pagesa dhe porosia online nuk janë aktivizuar ende.":"Online checkout and payment are not yet enabled."}</p></div></section><section class="product-information"><nav class="product-info-tabs"><a href="#description">${state.lang==="sq"?"Përshkrimi":"Description"}</a><a href="#specifications">${state.lang==="sq"?"Detajet":"Details"}</a></nav><div class="product-info-columns"><div id="description"><h2>${state.lang==="sq"?"Përshkrimi":"Description"}</h2><p>${safe((state.lang==="sq"?p.descriptionSq:p.descriptionEn)||(state.lang==="sq"?"Përshkrimi i produktit do të shtohet së shpejti.":"Product description coming soon."))}</p></div><div id="specifications"><h2>${state.lang==="sq"?"Detajet":"Details"}</h2><dl><div><dt>Brendi / Brand</dt><dd>${safe(p.brand)}</dd></div><div><dt>${state.lang==="sq"?"Kategoria":"Category"}</dt><dd>${safe(c?.[state.lang]??p.category)}</dd></div><div><dt>SKU</dt><dd>${safe(p.id.toUpperCase())}</dd></div></dl></div></div></section>${related.length?`<section class="related-products"><h2>${state.lang==="sq"?"Produkte të ngjashme":"Related products"}</h2><div class="product-grid">${related.map(productCard).join("")}</div></section>`:""}</main><footer class="site-footer"><div class="container footer-bottom"><span>© 2026 Nexio Tech</span><a href="mailto:info@nexiotech.com">info@nexiotech.com</a></div></footer>${state.modal?renderModal():""}<div class="toast" id="toast" role="status"></div>`;
 }
 function renderCategoryPage(id){
  const c=categories.find(x=>x.id===id);if(!c){go("#/");return}
- const items=products.filter(p=>p.category===id);
+ const items=products.filter(p=>p.status!=="archived"&&p.category===id);
  app.innerHTML=`<header class="site-header"><div class="header-main"><a class="brand-lockup" href="#/"><span class="brand-symbol">N</span><span>NEXIO<span class="brand-accent">TECH</span></span></a><div class="header-actions"><button class="header-action" data-action="cart">${t("cart")}</button><button class="header-action" data-action="wishlist">${t("saved")}</button></div></div></header><main class="category-page container"><nav class="breadcrumbs"><a href="#/">Nexio Tech</a><span>›</span><span>${c[state.lang]}</span></nav><header class="category-page-heading"><span class="section-kicker">NEXIO TECH / ${id.toUpperCase()}</span><h1>${c[state.lang]}</h1><p>${state.lang==="sq"?"Eksploro produktet në këtë kategori.":"Explore products in this category."}</p><span class="result-count">${items.length} ${state.lang==="sq"?"PRODUKTE":"PRODUCTS"}</span></header><div class="category-product-grid product-grid">${items.map(productCard).join("")||`<p>${state.lang==="sq"?"Produktet do të shtohen së shpejti.":"Products will be added soon."}</p>`}</div></main><footer class="site-footer"><div class="container footer-bottom"><span>© 2026 Nexio Tech</span><a href="mailto:info@nexiotech.com">info@nexiotech.com</a></div></footer>${state.modal?renderModal():""}<div class="toast" id="toast" role="status"></div>`;
 }
 
 function visibleProducts(){
  const query=state.query.toLowerCase();
  const matchingIndustryCategories=query?industrySolutions.filter(s=>`${s.sq} ${s.en} ${s.sqText} ${s.enText}`.toLowerCase().includes(query)).flatMap(s=>s.categories):[];
- return products.filter(p=>(state.filter==="all"||p.category===state.filter)&&(!state.industry||industrySolutions.find(x=>x.id===state.industry)?.categories.includes(p.category))&&(!state.mode||(state.mode==="offers"?Boolean(p.oldPrice):Boolean(p.newArrival)))&&(!query||`${p.brand} ${p.sq} ${p.en} ${categories.find(c=>c.id===p.category)?.sq??""} ${categories.find(c=>c.id===p.category)?.en??""}`.toLowerCase().includes(query)||matchingIndustryCategories.includes(p.category)));
+ return products.filter(p=>p.status!=="archived"&&(state.filter==="all"||p.category===state.filter)&&(!state.industry||industrySolutions.find(x=>x.id===state.industry)?.categories.includes(p.category))&&(!state.mode||(state.mode==="offers"?Boolean(p.oldPrice):Boolean(p.newArrival)))&&(!query||`${p.brand} ${p.sq} ${p.en} ${categories.find(c=>c.id===p.category)?.sq??""} ${categories.find(c=>c.id===p.category)?.en??""}`.toLowerCase().includes(query)||matchingIndustryCategories.includes(p.category)));
 }
 function productRail(title,items,tag){
  if(!items.length)return "";
@@ -115,13 +142,14 @@ function render(){
  ensureBackToTop();
  document.documentElement.lang=state.lang;
  state.route=routeFromHash();
+ if(state.route.type==="admin"){renderAdmin();return}
  if(state.route.type==="product"){const p=products.find(x=>x.id===state.route.id);if(p){renderProductPage(p);return}go("#/");return}
  if(state.route.type==="category"){renderCategoryPage(state.route.id);return}
  const shown=visibleProducts();
  const categoryProducts=categories.filter(c=>products.some(p=>p.category===c.id));
- const recommendedPool=(state.recCategory==="all"?products.filter(p=>p.newArrival||p.featured):products.filter(p=>p.category===state.recCategory)).slice(0,20);
+ const recommendedPool=(state.recCategory==="all"?products.filter(p=>p.status!=="archived"&&(p.newArrival||p.featured)):products.filter(p=>p.status!=="archived"&&p.category===state.recCategory)).slice(0,20);
  const recommendedItems=recommendedPool.slice(state.recPage*5,(state.recPage+1)*5);
- const offerItems=products.filter(p=>p.oldPrice).slice(0,12);
+ const offerItems=products.filter(p=>p.status!=="archived"&&p.oldPrice).slice(0,12);
  const banner={eyebrow:state.lang==="sq"?"TEKNOLOGJI PËR ÇDO IDE":"TECHNOLOGY FOR EVERY IDEA",title:state.lang==="sq"?"Teknologjia e duhur. Për çdo mënyrë pune.":"The right technology. For every way you work.",text:state.lang==="sq"?"Nga dyqanet dhe zyrat te shkollat, klinikat dhe hapësirat e prodhimit — zbulo pajisjet që i japin punës më shumë mundësi.":"From retail and offices to schools, clinics and production spaces — discover technology that helps every team do more.",image:"https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=1800",filter:"all"};
  app.innerHTML=`<div class="announcement"><div class="container announcement-inner"><span>↗ ${t("shipping")}</span><strong>${t("notice")}</strong><span class="announcement-right">Prishtinë · Kosovë</span></div></div>
  <header class="site-header"><div class="header-main"><a class="brand-lockup" href="#"><span class="brand-symbol">N</span><span>NEXIO<span class="brand-accent">TECH</span></span></a><form class="search-box" id="search-form" role="search"><input id="search-input" value="${safe(state.query)}" placeholder="${t("search")}" aria-label="${t("search")}"><button aria-label="Search">⌕</button></form><div class="header-actions"><button class="header-action" data-action="wishlist"><span>♡<i class="counter">${state.saved.length}</i></span><small>${t("saved")}</small></button><button class="header-action" data-action="cart"><span>▣<i class="counter">${state.cart.reduce((s,x)=>s+x.qty,0)}</i></span><small>${t("cart")}</small></button><div class="language-switch"><button data-action="language" data-lang="sq" class="${state.lang==="sq"?"active":""}">SQ</button><span>/</span><button data-action="language" data-lang="en" class="${state.lang==="en"?"active":""}">EN</button></div></div></div><nav class="main-nav"><div class="container nav-inner"><a href="#categories">${state.lang==="sq"?"Kategoritë":"Categories"}</a><a href="#offers" data-action="offers">Outlet</a><a href="#recommended">${state.lang==="sq"?"Të rekomanduara":"Recommended"}</a><a href="#business">${state.lang==="sq"?"Për biznes":"For business"}</a></div></nav></header>
@@ -154,6 +182,12 @@ function openModal(type,id=null){state.modal={type,id};render()}
 function addToCart(id){const item=state.cart.find(x=>x.id===id);item?item.qty++:state.cart.push({id,qty:1});persist();render();toast(t("added"))}
 function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="language"){state.lang=lang;render()}
+ if(action==="admin-new"){state.adminEdit=null;render()}
+ if(action==="admin-cancel"){state.adminEdit=null;render()}
+ if(action==="admin-edit"){state.adminEdit=id;render()}
+ if(action==="admin-delete"){const p=products.find(x=>x.id===id);if(p&&window.confirm(state.lang==="sq"?`A dëshiron ta fshish ${p.sq}?`:`Delete ${p.en}?`)){apiRequest(`/api/admin/products/${encodeURIComponent(id)}`,{method:"DELETE"}).then(()=>{products=products.filter(x=>x.id!==id);state.cart=state.cart.filter(x=>x.id!==id);state.saved=state.saved.filter(x=>x!==id);persist();if(state.adminEdit===id)state.adminEdit=null;renderAdmin()}).catch(e=>toast(e.message))}}
+ if(action==="admin-logout"){apiRequest("/api/auth/logout",{method:"POST"}).then(()=>{state.adminAuthenticated=false;state.adminEmail=null;state.csrfToken=null;state.adminEdit=null;products=seedProducts.map(p=>({...p,status:"active",stock:0}));renderAdmin()}).catch(e=>toast(e.message))}
+ if(action==="admin-export"){const blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="nexio-products.json";a.click();URL.revokeObjectURL(url)}
  if(action==="catalog-page"){state.catalogPage=Number(button.dataset.page);render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
  if(action==="recommend-tab"){state.recCategory=id;state.recPage=0;render()}
  if(action==="recommend-prev"||action==="recommend-next"){const pool=(state.recCategory==="all"?products.filter(p=>p.newArrival||p.featured):products.filter(p=>p.category===state.recCategory)).slice(0,20);const pages=Math.max(1,Math.ceil(pool.length/5));state.recPage=Math.max(0,Math.min(pages-1,state.recPage+(action==="recommend-next"?1:-1)));render()}
@@ -178,9 +212,31 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="checkout"){const lines=state.cart.map(x=>{const p=products.find(p=>p.id===x.id);return p?`${p.brand} — ${productName(p)} × ${x.qty} — ${money(p.price*x.qty)}`:""}).filter(Boolean);const summary=`NEXIO TECH — ${state.lang==="sq"?"Kërkesë për ofertë":"Quote request"}\n\n${lines.join("\n")}\n\n${t("total")}: ${money(state.cart.reduce((sum,x)=>sum+(products.find(p=>p.id===x.id)?.price??0)*x.qty,0))}\n\n${t("checkoutNote")}`;if(navigator.clipboard?.writeText){navigator.clipboard.writeText(summary).then(()=>toast(t("requestCopied"))).catch(()=>toast(t("copyFailed")))}else{toast(t("copyFailed"))}}
 }
 app.addEventListener("click",event=>{const button=event.target.closest("[data-action]");if(button){if(button.dataset.action==="backdrop"&&button!==event.target)return;event.preventDefault();handleAction(button)}});
-app.addEventListener("submit",event=>{if(event.target.id==="search-form"){event.preventDefault();state.query=document.querySelector("#search-input").value.trim();render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}});
-app.addEventListener("input",event=>{if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
+app.addEventListener("submit",async event=>{
+ if(event.target.id==="admin-login-form"){
+  event.preventDefault();const form=event.target,fd=new FormData(form);
+  const error=document.querySelector("#admin-login-error");if(error)error.textContent="";
+  try{const auth=await apiRequest("/api/auth/login",{method:"POST",body:JSON.stringify({email:fd.get("email"),password:fd.get("password")})});state.adminAuthenticated=true;state.adminEmail=auth.email;state.csrfToken=auth.csrfToken;products=await apiRequest("/api/admin/products");state.adminEdit=null;renderAdmin();}
+  catch(e){if(error)error.textContent=e.message;}
+ }else if(event.target.id==="admin-product-form"){
+  event.preventDefault();const form=event.target,fd=new FormData(form),editing=products.find(p=>p.id===state.adminEdit);
+  const id=String(fd.get("sku")||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,"-");
+  const price=Number(fd.get("price")),oldRaw=fd.get("oldPrice"),oldPrice=oldRaw===""?null:Number(oldRaw);
+  if(oldPrice!==null&&oldPrice<=price){toast(state.lang==="sq"?"Çmimi i vjetër duhet të jetë më i lartë.":"Old price must be higher than current price.");return;}
+  let image=String(fd.get("image")||"").trim();
+  try{
+   const imageFile=fd.get("imageFile");
+   if(imageFile&&imageFile.size){const upload=new FormData();upload.append("image",imageFile);const result=await apiRequest("/api/admin/uploads",{method:"POST",body:upload});image=result.url;}
+   const item={id:editing?.id||id,brand:String(fd.get("brand")).trim(),category:String(fd.get("category")),sq:String(fd.get("sq")).trim(),en:String(fd.get("en")).trim(),price,oldPrice,image,stock:Math.max(0,Number(fd.get("stock")||0)),descriptionSq:String(fd.get("descriptionSq")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),featured:fd.has("featured"),newArrival:fd.has("newArrival"),status:String(fd.get("status")||"active")};
+   if(!item.id||!item.brand||!item.sq||!item.en||!item.image||!Number.isFinite(price)||price<0){toast(state.lang==="sq"?"Kontrollo fushat e detyrueshme dhe foton.":"Check required fields and product image.");return;}
+   const saved=await apiRequest(editing?"/api/admin/products/"+encodeURIComponent(editing.id):"/api/admin/products",{method:editing?"PUT":"POST",body:JSON.stringify(item)});
+   products=editing?products.map(p=>p.id===editing.id?saved:p):[saved,...products];state.adminEdit=null;state.adminQuery="";renderAdmin();toast(state.lang==="sq"?"Produkti u ruajt në server.":"Product saved to the shared catalogue.");
+  }catch(e){toast(e.message);}
+ }else if(event.target.id==="search-form"){event.preventDefault();state.query=document.querySelector("#search-input").value.trim();render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"});}
+});
+app.addEventListener("input",event=>{if(event.target.id==="admin-search"){state.adminQuery=event.target.value;const cursor=event.target.selectionStart;const page=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail});app.innerHTML=page;const input=document.querySelector("#admin-search");input?.focus();input?.setSelectionRange(cursor,cursor)}else if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
 render();
+loadPublicProducts().then(()=>{if(routeFromHash().type!=="admin")render();});
 startBrandIntroLoop();
 
 let sectionRevealObserver;
@@ -190,6 +246,6 @@ app.addEventListener("pointermove",event=>{const card=event.target.closest(".pro
 app.addEventListener("pointerout",event=>{const card=event.target.closest(".product-card");if(card&&!card.contains(event.relatedTarget)){card.style.setProperty("--tilt-x","0deg");card.style.setProperty("--tilt-y","0deg")}});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&state.modal){state.modal=null;render()}});
 
-window.addEventListener("hashchange",()=>{state.route=routeFromHash();render()});
+window.addEventListener("hashchange",()=>{state.route=routeFromHash();if(state.route.type==="admin")state.adminReady=false;render()});
 function setHeroSlide(n){state.heroSlide=(n+3)%3;document.querySelectorAll("[data-hero-slide]").forEach((x,i)=>x.classList.toggle("is-active",i===state.heroSlide));const el=document.querySelector(".hero-slide-count");if(el)el.textContent=`0${state.heroSlide+1} / 03`}
 
