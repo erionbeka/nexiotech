@@ -29,7 +29,8 @@ await expectStatus(unauthorised, 401, "Admin API must reject anonymous users");
 
 const login = await request("/api/auth/login", {
   method: "POST",
-  body: { email, password }
+  body: { email, password },
+  headers: { "x-forwarded-proto": "https" }
 });
 const loginData = await expectStatus(login, 200, "Admin login");
 const setCookies = login.headers.getSetCookie?.() || [login.headers.get("set-cookie") || ""];
