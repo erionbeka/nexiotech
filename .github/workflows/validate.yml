@@ -32,6 +32,8 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:4174/api/health
+          docker exec nexio-ci npm run backup -- /tmp/nexio-backups
+          docker exec nexio-ci sh -c 'test -s "$(find /tmp/nexio-backups -name nexio.sqlite -print -quit)" && test -s "$(find /tmp/nexio-backups -name uploads.tar.gz -print -quit)" && test -s "$(find /tmp/nexio-backups -name manifest.json -print -quit)"'
           test "$(curl -s -o /tmp/nexio-missing-api.json -w '%{http_code}' http://127.0.0.1:4174/api/does-not-exist)" = "404"
           grep -q 'API endpoint not found' /tmp/nexio-missing-api.json
           catalogue=$(curl -fsS http://127.0.0.1:4174/api/products)
