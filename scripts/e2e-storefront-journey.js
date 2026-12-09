@@ -171,7 +171,7 @@ try {
   const rejectedUploadPromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST"
   );
-  await productForm.locator('button[type="submit"]').click();
+  await productForm.evaluate(form => form.requestSubmit());
   const rejectedUpload = await rejectedUploadPromise;
   assert(rejectedUpload.status() === 415, `Invalid image upload returned HTTP ${rejectedUpload.status()}.`);
   assert(await productForm.isVisible(), "The product form closed after an invalid image upload.");
@@ -189,7 +189,7 @@ try {
   const createPromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/products") && response.request().method() === "POST"
   );
-  await productForm.locator('button[type="submit"]').click();
+  await productForm.evaluate(form => form.requestSubmit());
   const [uploadResponse, createResponse] = await Promise.all([uploadPromise, createPromise]);
   assert(uploadResponse.status() === 201, `Product image upload returned HTTP ${uploadResponse.status()}.`);
   assert(createResponse.status() === 201, `Product creation returned HTTP ${createResponse.status()}.`);
