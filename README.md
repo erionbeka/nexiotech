@@ -35,9 +35,8 @@ Products, imagery, prices, discounts and availability are illustrative placehold
 1. Confirm business identity, contact details, delivery and return policies.
 2. Build a supplier-backed catalogue with verified specifications, variants, stock and prices.
 3. Add order management, customer accounts and secure checkout/payment integrations.
-4. Implement customer accounts and secure checkout/payment integrations.
-5. Add transactional email, delivery workflow, analytics, privacy and legal pages.
-6. Add automated functional, accessibility, responsive and visual regression coverage after core workflows exist.
+4. Add transactional email, delivery workflow, analytics, privacy and legal pages.
+5. Add automated functional, accessibility, responsive and visual regression coverage after core workflows exist.
 
 ## Structure
 
