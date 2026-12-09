@@ -1882,3 +1882,106 @@ html,body{background:#fff}
     padding: 11px 11px 13px !important;
   }
 }
+
+
+/* Cinematic product showroom: a dense, always-visible wall of real catalogue imagery. */
+.hero-stage.hero-carousel .hero-showcase{
+  min-height:clamp(520px,49vw,680px)!important;
+  background:#070a10!important;
+}
+.brand-intro.showroom-scene{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(12px,1.5vw,20px);padding:clamp(16px,2.1vw,28px);
+  overflow:hidden;isolation:isolate;perspective:1500px;background:#080b11;
+}
+.showroom-scene:before{
+  content:"";position:absolute;inset:-15%;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 17% 28%,#1d5c9560 0%,transparent 34%),
+    radial-gradient(ellipse at 82% 72%,#d65b323b 0%,transparent 32%),
+    radial-gradient(ellipse at 52% 48%,#34445b48 0%,transparent 52%),
+    linear-gradient(125deg,#070a10 0%,#111722 48%,#080b11 100%);
+  animation:showroom-atmosphere 18s ease-in-out infinite alternate;
+}
+.showroom-scene:after{
+  content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:linear-gradient(90deg,#05070b55,transparent 14%,transparent 86%,#05070b55),
+    linear-gradient(0deg,#05070b9c,transparent 16%,transparent 88%,#05070b66);
+}
+.showroom-atmosphere{
+  position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.32;
+  background-image:linear-gradient(#b9d1ed0b 1px,transparent 1px),linear-gradient(90deg,#b9d1ed0b 1px,transparent 1px);
+  background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 0%,transparent 78%);
+}
+.showroom-topline,.showroom-bottomline{
+  position:absolute;z-index:5;left:clamp(18px,2.5vw,34px);right:clamp(18px,2.5vw,34px);
+  display:flex;align-items:center;gap:10px;color:#dce6f2;font-size:9px;font-weight:850;
+  letter-spacing:.2em;text-shadow:0 2px 12px #000;
+}
+.showroom-topline{top:clamp(14px,2vw,25px)}
+.showroom-topline i{margin-left:8px;color:#8190a4;font-size:8px;font-style:normal;font-weight:650;letter-spacing:.18em}
+.showroom-live-dot{width:7px;height:7px;border-radius:50%;background:#ff744d;box-shadow:0 0 12px #ff744d;animation:showroom-live 2.2s ease-in-out infinite}
+.showroom-bottomline{bottom:clamp(13px,1.8vw,23px);justify-content:space-between;color:#8f9bad;font-size:8px}
+.showroom-bottomline b{color:#ff865f;font-size:13px;margin-left:5px}
+.showroom-grid{
+  width:100%;height:calc(100% - 40px);min-height:0;display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));
+  gap:clamp(8px,1vw,14px);transform:rotateX(3deg) rotateY(-2deg) scale(1.025);
+  transform-style:preserve-3d;animation:showroom-camera-drift 17s ease-in-out infinite alternate;
+}
+.showroom-product{
+  position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid #a9c1dc25;border-radius:clamp(8px,1vw,14px);
+  background:linear-gradient(145deg,#242d3aee 0%,#111721f5 58%,#0b1018f5 100%);
+  box-shadow:0 12px 28px #0008,inset 0 1px 0 #ffffff19;
+  animation:showroom-tile-float var(--float-duration, 9s) ease-in-out var(--float-delay) infinite alternate;
+  transition:border-color .25s ease,box-shadow .25s ease,transform .25s ease;
+}
+.showroom-product:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 22%,#91b9e51c,transparent 62%),
+    linear-gradient(145deg,#ffffff08,transparent 48%,#ff865f0b);
+}
+.showroom-product:nth-child(5n+2),.showroom-product:nth-child(5n+4){transform:translateY(5px)}
+.showroom-product img{
+  display:block;width:100%;height:calc(100% - 27px);min-height:0;padding:clamp(5px,.8vw,11px);
+  object-fit:contain;mix-blend-mode:normal;filter:drop-shadow(0 8px 10px #0008) saturate(1.08) contrast(1.04);
+  transition:transform .35s ease,filter .35s ease;
+}
+.showroom-product-name{
+  position:absolute;left:9px;right:9px;bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#f0f4fa;font-size:clamp(8px,.72vw,10px);font-weight:750;letter-spacing:-.01em;
+  text-shadow:0 2px 8px #000;
+}
+.showroom-product-category{display:none}
+.showroom-product:hover{
+  z-index:2;border-color:#ff916b99;box-shadow:0 18px 38px #000b,0 0 24px #ff80521a,inset 0 1px 0 #ffffff2b;
+}
+.showroom-product:hover img{transform:scale(1.08);filter:drop-shadow(0 12px 14px #000a) saturate(1.2) contrast(1.06)}
+@keyframes showroom-camera-drift{0%{transform:rotateX(3deg) rotateY(-2deg) scale(1.025) translate3d(-3px,3px,0)}100%{transform:rotateX(1deg) rotateY(2deg) scale(1.045) translate3d(4px,-3px,0)}}
+@keyframes showroom-tile-float{0%{translate:0 0}100%{translate:0 -5px}}
+@keyframes showroom-atmosphere{0%{transform:scale(1) translate3d(-1%,0,0);filter:hue-rotate(0deg)}100%{transform:scale(1.08) translate3d(1%,-1%,0);filter:hue-rotate(12deg)}}
+@keyframes showroom-live{0%,100%{opacity:.55;box-shadow:0 0 6px #ff744d}50%{opacity:1;box-shadow:0 0 15px #ff744d}}
+@media(max-width:760px){
+  .hero-stage.hero-carousel .hero-showcase{min-height:520px!important}
+  .brand-intro.showroom-scene{gap:10px;padding:44px 10px 38px}
+  .showroom-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:7px;transform:none;animation:none}
+  .showroom-product:nth-child(n+16){display:none}
+  .showroom-product{border-radius:8px;animation-duration:11s}
+  .showroom-product img{height:calc(100% - 24px);padding:5px}
+  .showroom-product-name{left:6px;right:6px;bottom:6px;font-size:8px}
+  .showroom-topline{left:13px;right:13px;top:13px;font-size:8px}
+  .showroom-topline i{font-size:7px}
+  .showroom-bottomline{left:13px;right:13px;bottom:12px;font-size:7px}
+}
+@media(max-width:380px){
+  .hero-stage.hero-carousel .hero-showcase{min-height:490px!important}
+  .showroom-product-name{font-size:7px}
+  .showroom-topline i{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .showroom-scene:before,.showroom-grid,.showroom-product,.showroom-live-dot{animation:none!important}
+  .showroom-product{translate:none!important}
+  .showroom-product img{transition:none!important}
+}
