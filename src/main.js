@@ -46,7 +46,7 @@ function renderBrandIntro(){
  const showcaseProducts=products.slice(0,20);
  const tiles=showcaseProducts.map((p,i)=>{
   const category=categories.find(c=>c.id===p.category);
-  return `<article class="showroom-product" style="--tile-index:${i};--float-delay:${-(i%8)*.72}s">
+  return `<article class="showroom-product" style="--tile-index:${i};--float-delay:${-(i%8)*.72}s;--float-duration:${8+(i%5)*1.15}s">
    <img src="${safe(p.image)}" alt="${safe(productName(p))}" loading="eager">
    <span class="showroom-product-name">${safe(productName(p))}</span>
    <span class="showroom-product-category">${safe(category?.[state.lang]??"NEXIO")}</span>
