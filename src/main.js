@@ -11,7 +11,25 @@ const safe = (value) => String(value).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":
 function readStore(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 function persist(){localStorage.setItem("nexio-cart",JSON.stringify(state.cart));localStorage.setItem("nexio-saved",JSON.stringify(state.saved))}
 function productName(p){return p[state.lang]}
-function productCard(p){const saved=state.saved.includes(p.id);return `<article class="product-card"><div class="product-image">${p.label?`<span class="product-label">${safe(p.label)}</span>`:p.newArrival?`<span class="product-label">${t("newTag")}</span>`:""}<button class="save-button ${saved?"is-saved":""}" data-action="save" data-id="${p.id}" aria-label="${state.lang==="sq"?"Ruaj produktin":"Save product"}">${saved?"♥":"♡"}</button><img src="${safe(p.image)}" alt="${safe(productName(p))}" loading="lazy"></div><div class="product-info"><span class="product-brand">${safe(p.brand)}</span><h3>${safe(productName(p))}</h3><div class="product-price">${money(p.price)} ${p.oldPrice?`<del>${money(p.oldPrice)}</del>`:""}</div><p class="availability">${state.lang==="sq"?"Çmim orientues · konfirmo stokun":"Indicative price · confirm stock"}</p><div class="product-actions"><button class="button button-dark button-small" data-action="details" data-id="${p.id}">${t("details")}</button><button class="button button-orange button-small" data-action="add" data-id="${p.id}" aria-label="${t("add")}">+</button></div></div></article>`}
+function productCard(p){
+ const saved=state.saved.includes(p.id);
+ const category=categories.find(c=>c.id===p.category)?.[state.lang]??"";
+ const badge=p.oldPrice?(state.lang==="sq"?"OFERTË":"OFFER"):p.newArrival?(state.lang==="sq"?"I RI":"NEW"):p.label;
+ return `<article class="product-card">
+  <div class="product-visual">
+   ${badge?`<span class="product-label ${p.oldPrice?"is-sale":""}">${safe(badge)}</span>`:""}
+   <button class="save-button ${saved?"is-saved":""}" data-action="save" data-id="${p.id}" aria-label="${state.lang==="sq"?"Ruaj produktin":"Save product"}" title="${state.lang==="sq"?"Ruaj produktin":"Save product"}">${saved?"♥":"♡"}</button>
+   <img src="${safe(p.image)}" alt="${safe(productName(p))}" loading="lazy">
+   <span class="product-image-index">${p.brand}</span>
+  </div>
+  <div class="product-info">
+   <div class="product-meta"><span class="product-brand">${safe(p.brand)}</span><span class="product-category">${safe(category)}</span></div>
+   <h3>${safe(productName(p))}</h3>
+   <div class="product-buyline"><div class="product-price-wrap"><strong class="product-price">${money(p.price)}</strong>${p.oldPrice?`<del>${money(p.oldPrice)}</del>`:""}</div><span class="price-caption">${state.lang==="sq"?"Çmim orientues":"Indicative price"}</span></div>
+   <div class="product-actions"><button class="product-details-link" data-action="details" data-id="${p.id}">${state.lang==="sq"?"Shiko detajet":"View details"} <span>↗</span></button><button class="product-add-button" data-action="add" data-id="${p.id}" aria-label="${t("add")}" title="${t("add")}"><span>+</span><span>${state.lang==="sq"?"Shto në shportë":"Add to cart"}</span></button></div>
+  </div>
+ </article>`;
+}
 function visibleProducts(){
  const query=state.query.toLowerCase();
  const matchingIndustryCategories=query?industrySolutions.filter(s=>`${s.sq} ${s.en} ${s.sqText} ${s.enText}`.toLowerCase().includes(query)).flatMap(s=>s.categories):[];
