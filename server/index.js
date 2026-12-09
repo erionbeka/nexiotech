@@ -187,15 +187,21 @@ app.post("/api/quote-requests",quoteLimiter,(req,res)=>{
   if(customerName.length<2||!/^\S+@\S+\.\S+$/.test(email)||phone.length<5||city.length<2)throw new Error("Enter your name, valid email, phone number and city.");
   if(!incoming.length||incoming.length>50)throw new Error("Your request must contain between 1 and 50 products.");
   const getProduct=db.prepare("SELECT id,brand,sq,en,price,status FROM products WHERE id=?");
-  const items=[],seen=new Set();let total=0;
+  const items=[],seen=new Set(),priceChanges=[];let total=0;
   for(const entry of incoming){
    const id=String(entry?.id||"");const qty=Number(entry?.qty);
+   const expectedUnitPrice=Number(entry?.expectedUnitPrice);
    if(seen.has(id)||!Number.isInteger(qty)||qty<1||qty>99)throw new Error("One or more product quantities are invalid.");
+   if(!Number.isFinite(expectedUnitPrice)||expectedUnitPrice<0)throw new Error("Refresh your cart and review the product prices before submitting.");
    seen.add(id);const product=getProduct.get(id);
    if(!product||product.status!=="active")throw new Error("A selected product is no longer available. Refresh the catalogue and try again.");
+   if(Math.round(expectedUnitPrice*100)!==Math.round(product.price*100)){
+    priceChanges.push({id:product.id,nameSq:product.sq,nameEn:product.en,previousPrice:expectedUnitPrice,currentPrice:product.price});
+   }
    const lineTotal=Number((product.price*qty).toFixed(2));total+=lineTotal;
    items.push({id:product.id,brand:product.brand,nameSq:product.sq,nameEn:product.en,unitPrice:product.price,quantity:qty,lineTotal});
   }
+  if(priceChanges.length)return res.status(409).json({error:"One or more product prices have changed. Review the updated prices and submit again.",priceChanges});
   const reference=randomUUID();
   db.prepare("INSERT INTO quote_requests(id,customerName,email,phone,city,note,itemsJson,total) VALUES(?,?,?,?,?,?,?,?)")
    .run(reference,customerName,email,phone,city,note,JSON.stringify(items),Number(total.toFixed(2)));
