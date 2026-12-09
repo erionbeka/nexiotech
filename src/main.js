@@ -156,7 +156,12 @@ function toast(message){const el=document.querySelector("#toast");if(!el)return;
 function openModal(type,id=null){state.modal={type,id};render()}
 function addToCart(id){const item=state.cart.find(x=>x.id===id);item?item.qty++:state.cart.push({id,qty:1});persist();render();toast(t("added"))}
 function handleAction(button){const {action,id,lang,delta}=button.dataset;
- if(action==="language"){state.lang=lang;render()}\n if(action==="admin-new"){state.adminEdit=null;render()}\n if(action==="admin-cancel"){state.adminEdit=null;render()}\n if(action==="admin-edit"){state.adminEdit=id;render()}\n if(action==="admin-delete"){const p=products.find(x=>x.id===id);if(p&&window.confirm(state.lang==="sq"?`A dëshiron ta fshish ${p.sq}?`:`Delete ${p.en}?`)){products=products.filter(x=>x.id!==id);state.cart=state.cart.filter(x=>x.id!==id);state.saved=state.saved.filter(x=>x!==id);persistProducts();persist();if(state.adminEdit===id)state.adminEdit=null;render()}}\n if(action==="admin-export"){const blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="nexio-products.json";a.click();URL.revokeObjectURL(url)}
+ if(action==="language"){state.lang=lang;render()}
+ if(action==="admin-new"){state.adminEdit=null;render()}
+ if(action==="admin-cancel"){state.adminEdit=null;render()}
+ if(action==="admin-edit"){state.adminEdit=id;render()}
+ if(action==="admin-delete"){const p=products.find(x=>x.id===id);if(p&&window.confirm(state.lang==="sq"?`A dëshiron ta fshish ${p.sq}?`:`Delete ${p.en}?`)){products=products.filter(x=>x.id!==id);state.cart=state.cart.filter(x=>x.id!==id);state.saved=state.saved.filter(x=>x!==id);persistProducts();persist();if(state.adminEdit===id)state.adminEdit=null;render()}}
+ if(action==="admin-export"){const blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="nexio-products.json";a.click();URL.revokeObjectURL(url)}
  if(action==="catalog-page"){state.catalogPage=Number(button.dataset.page);render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
  if(action==="recommend-tab"){state.recCategory=id;state.recPage=0;render()}
  if(action==="recommend-prev"||action==="recommend-next"){const pool=(state.recCategory==="all"?products.filter(p=>p.newArrival||p.featured):products.filter(p=>p.category===state.recCategory)).slice(0,20);const pages=Math.max(1,Math.ceil(pool.length/5));state.recPage=Math.max(0,Math.min(pages-1,state.recPage+(action==="recommend-next"?1:-1)));render()}
