@@ -21,7 +21,7 @@ function snapshot(card) {
   const price = card.querySelector(".product-price");
   const oldPrice = card.querySelector(".product-price-wrap del");
   if (!link || !title) return null;
-  const match = link.getAttribute("href")?.match(/#\/product\/([^/?#]+)/);
+  const match = link.getAttribute("href")?.match(/(?:^#\/product\/|^\/product\/)([^/?#]+)/);
   if (!match) return null;
   return {
     id: decodeURIComponent(match[1]),
