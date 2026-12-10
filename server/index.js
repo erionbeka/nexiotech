@@ -139,6 +139,8 @@ function cleanProduct(input) {
  if (!Number.isFinite(price)||price<0||price>10000000) throw new Error("Enter a valid product price.");
  if (oldPrice!==null&&(!Number.isFinite(oldPrice)||oldPrice<=price)) throw new Error("The old price must be higher than the current price.");
  if (!Number.isInteger(stock)||stock<0||stock>10000000) throw new Error("Enter a valid stock quantity.");
+ if(availability==="in_stock"&&stock<1)throw new Error("An in-stock product must have at least one unit recorded.");
+ if(availability==="out_of_stock"&&stock>0)throw new Error("An out-of-stock product cannot have a positive stock quantity.");
  if (!/^https:\/\//i.test(image) && !/^\/uploads\/[a-zA-Z0-9._-]+$/.test(image)) throw new Error("Use an HTTPS image URL or upload a product image.");
  return {id,brand,category,sq,en,price,oldPrice,image,label:oldPrice?"OFFER":"",featured:p.featured?1:0,newArrival:p.newArrival?1:0,status:p.status==="archived"?"archived":"active",stock,descriptionSq:String(p.descriptionSq||"").slice(0,5000),descriptionEn:String(p.descriptionEn||"").slice(0,5000),specsJson:JSON.stringify(specs),availability,warrantyText,deliveryText};
 }
