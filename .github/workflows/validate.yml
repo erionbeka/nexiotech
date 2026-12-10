@@ -56,6 +56,9 @@ jobs:
           catalogue=$(curl -fsS http://127.0.0.1:4174/api/products)
           product_id=$(printf '%s' "$catalogue" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s)[0].id))")
           product_price=$(printf '%s' "$catalogue" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(String(JSON.parse(s)[0].price)))")
+          curl -fsS http://127.0.0.1:4174/sitemap.xml | grep -q "/product/$product_id"
+          curl -fsS http://127.0.0.1:4174/robots.txt | grep -q "Sitemap: /sitemap.xml"
+          curl -fsS "http://127.0.0.1:4174/product/$product_id" | grep -q 'id="app"'
           stale_price=$(node -e "console.log(Number(process.argv[1])+1)" "$product_price")
           stale_payload=$(printf '{"customerName":"CI Customer","email":"customer@example.com","phone":"+38344123456","city":"Prishtina","items":[{"id":"%s","qty":1,"expectedUnitPrice":%s}]}' "$product_id" "$stale_price")
           test "$(curl -s -o /tmp/nexio-stale-price.json -w '%{http_code}' -H 'Content-Type: application/json' -d "$stale_payload" http://127.0.0.1:4174/api/quote-requests)" = "409"
