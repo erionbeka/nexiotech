@@ -31,15 +31,15 @@ page.on("response", response => {
 
 try {
   // Customer discovers a real catalogue item and opens its product page.
+  const browserCatalogueResponse = page.waitForResponse(response =>
+    new URL(response.url()).pathname === "/api/products" && response.ok(), { timeout: 20000 });
   await page.goto(browserUrl, { waitUntil: "domcontentloaded" });
-  const firstProduct = page.locator(".product-card a.product-title-link").first();
+  await browserCatalogueResponse;
+  // Wait for the API catalogue to be applied and the storefront re-rendered.
+  // The storefront sorts by featured/new-arrival, not by the API database order.
+  await page.locator('#products[data-catalog-ready="true"]').waitFor({ state: "attached", timeout: 20000 });
+  const firstProduct = page.locator("#products .all-products-grid .product-card a.product-title-link").first();
   await firstProduct.waitFor({ state: "visible", timeout: 20000 });
-  // The app initially paints its local fallback catalogue, then replaces it with the
-  // persisted API catalogue asynchronously. Do not run filter assertions against that fallback.
-  await page.waitForFunction(expectedId => {
-    const link = document.querySelector("#products .all-products-grid .product-card a.product-title-link");
-    return link?.getAttribute("href") === "/product/" + encodeURIComponent(expectedId);
-  }, expectedProduct.id, { timeout: 20000 });
 
   // Comparison: add three distinct catalogue products, enforce the three-item cap,
   // remove one item, then clear the comparison completely.
