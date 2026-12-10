@@ -90,7 +90,7 @@ jobs:
       - name: Install Playwright and Chromium for browser journey
         run: |
           npm install --no-save --no-package-lock playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Start local HTTPS proxy for secure-session browser tests
         run: |
           openssl req -x509 -newkey rsa:2048 -keyout /tmp/nexio-test.key -out /tmp/nexio-test.crt -days 1 -nodes -subj "/CN=localhost"
