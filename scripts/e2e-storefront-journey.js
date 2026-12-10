@@ -52,6 +52,8 @@ try {
   const comparedNames = await page.locator("#nexio-compare-overlay .nexio-compare-product h3").allTextContents();
   assert(new Set(comparedNames).size === 3, "Comparison contains duplicate product entries.");
   await page.locator("#nexio-compare-overlay [data-compare-remove]").first().click();
+  // Wait for the refreshed comparison dialog after its catalogue request completes.
+  await page.waitForFunction(() => document.querySelectorAll("#nexio-compare-overlay .nexio-compare-product").length === 2);
   assert(await page.locator("#nexio-compare-overlay .nexio-compare-product").count() === 2,
     "Removing a compared product did not update the comparison.");
   await page.locator(".nexio-compare-clear-dialog").click();
