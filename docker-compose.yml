@@ -13,6 +13,8 @@ services:
       PORT: 4174
       DATA_DIR: /app/data
       UPLOAD_DIR: /app/public/uploads
+      # Local Docker runs over HTTP; set SESSION_COOKIE_SECURE=true behind HTTPS.
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
     ports:
       - "${NEXIO_BIND_ADDRESS:-127.0.0.1}:${NEXIO_PORT:-4174}:4174"
     volumes:

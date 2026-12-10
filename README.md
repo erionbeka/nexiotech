@@ -37,6 +37,8 @@ docker compose up -d --build
 
 Open `http://localhost:4174`. On first startup, the app creates the admin account when both bootstrap variables are set and no admin exists. Remove ADMIN_EMAIL and ADMIN_PASSWORD from the environment after successful first startup.
 
+Docker Compose defaults `SESSION_COOKIE_SECURE=false` for the local HTTP address above, so the browser can retain the admin session cookie. If you put the container behind an HTTPS reverse proxy (including a correctly configured Cloudflare Tunnel), set `SESSION_COOKIE_SECURE=true` in `.env` and recreate the container. Non-Compose production deployments keep Secure cookies enabled by default unless explicitly overridden.
+
 Persistent named volumes:
 - `nexio-data`: SQLite catalogue, admin accounts and sessions.
 - `nexio-uploads`: uploaded product images.

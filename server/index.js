@@ -23,6 +23,8 @@ await mkdir(dataDir, { recursive: true });
 await mkdir(uploadDir, { recursive: true });
 
 const production = process.env.NODE_ENV === "production";
+// Production defaults to Secure cookies; Docker Compose explicitly disables them for localhost HTTP.
+const secureSessionCookie = process.env.SESSION_COOKIE_SECURE === "true" || (production && process.env.SESSION_COOKIE_SECURE !== "false");
 const sessionSecret = process.env.SESSION_SECRET;
 if (production && (!sessionSecret || sessionSecret.length < 32)) {
   throw new Error("SESSION_SECRET must be set to a random value of at least 32 characters in production.");
@@ -98,7 +100,7 @@ app.use(session({
  name:"nexio.sid", secret:sessionSecret || "development-only-change-this-secret",
  resave:false, saveUninitialized:false,
  store:new BetterSqliteSessionStore(db),
- cookie:{ httpOnly:true, sameSite:"lax", secure:production, maxAge:8*60*60*1000 }
+ cookie:{ httpOnly:true, sameSite:"lax", secure:secureSessionCookie, maxAge:8*60*60*1000 }
 }));
 
 const loginLimiter = rateLimit({ windowMs:15*60*1000, limit:8, standardHeaders:"draft-8", legacyHeaders:false });
@@ -171,7 +173,7 @@ app.post("/api/auth/login",loginLimiter,async(req,res)=>{
  });
 });
 app.post("/api/auth/logout",requireAdmin,requireCsrf,(req,res)=>req.session.destroy(err=>{
- res.clearCookie("nexio.sid",{httpOnly:true,sameSite:"lax",secure:production});
+ res.clearCookie("nexio.sid",{httpOnly:true,sameSite:"lax",secure:secureSessionCookie});
  if(err)return res.status(500).json({error:"Could not end session."});
  res.json({ok:true});
 }));
