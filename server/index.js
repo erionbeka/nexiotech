@@ -63,7 +63,7 @@ async function removeUnreferencedUpload(image) {
  if (!match) return;
  const referenced = db.prepare("SELECT 1 FROM products WHERE image=? LIMIT 1").get(image);
  if (!referenced) await unlink(path.join(uploadDir, match[1])).catch(error => {
-  if (error.code !== "ENOENT") throw error;
+  if (error.code !== "ENOENT") console.warn("Could not remove an unreferenced product image:", error.message);
  });
 }
 
@@ -77,7 +77,7 @@ async function pruneExpiredOrphanUploads() {
   if (!details || details.mtimeMs > cutoff) continue;
   const image = "/uploads/" + file.name;
   if (!db.prepare("SELECT 1 FROM products WHERE image=? LIMIT 1").get(image)) {
-   await unlink(fullPath).catch(error => { if (error.code !== "ENOENT") throw error; });
+   await unlink(fullPath).catch(error => { if (error.code !== "ENOENT") console.warn("Could not prune an orphaned product image:", error.message); });
   }
  }
 }
