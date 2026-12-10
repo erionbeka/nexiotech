@@ -259,6 +259,7 @@ app.patch("/api/admin/quote-requests/:id",requireAdmin,requireCsrf,(req,res)=>{
  if(!["new","contacted","confirmed","completed","cancelled"].includes(status))return res.status(400).json({error:"Invalid request status."});
  const result=db.prepare("UPDATE quote_requests SET status=?,updatedAt=CURRENT_TIMESTAMP WHERE id=?").run(status,req.params.id);
  if(!result.changes)return res.status(404).json({error:"Request not found."});
+ audit(req,"quote.status","quote_request",req.params.id,`Status changed to ${status}`);
  res.json({ok:true});
 });
 
