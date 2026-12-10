@@ -85,8 +85,12 @@ function closeComparison() {
   document.querySelector("#nexio-compare-overlay")?.remove();
 }
 
-function openComparison() {
+async function openComparison() {
   closeComparison();
+  let catalogue = [];
+  try { const response = await fetch("/api/products", { credentials: "same-origin" }); if (response.ok) catalogue = await response.json(); } catch { /* comparison remains usable with its saved product snapshots */ }
+  const currentById = new Map(catalogue.map(product => [product.id, product]));
+  items = items.map(item => { const current = currentById.get(item.id); return current ? { ...item, name: current[document.documentElement.lang === "sq" ? "sq" : "en"] || item.name, price: new Intl.NumberFormat(document.documentElement.lang === "sq" ? "de-DE" : "en-IE", { style: "currency", currency: "EUR" }).format(current.price), specs: current.specs || {}, availability: current.availability || "unknown" } : item; });
   const overlay = document.createElement("div");
   overlay.id = "nexio-compare-overlay";
   overlay.className = "nexio-compare-overlay";
@@ -96,7 +100,9 @@ function openComparison() {
       <h3>${escapeHtml(item.name)}</h3>
       <strong>${escapeHtml(item.price)}</strong>
       ${item.oldPrice ? `<del>${escapeHtml(item.oldPrice)}</del>` : ""}
-      <a href="#/product/${encodeURIComponent(item.id)}" class="nexio-compare-view">${text("Shiko produktin", "View product")} ↗</a>
+      <a href="/product/${encodeURIComponent(item.id)}" class="nexio-compare-view">${text("Shiko produktin", "View product")} ↗</a>
+      <dl class="nexio-compare-specs">${Object.entries(item.specs || {}).map(([key,value]) => `<div><dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
+      <small class="nexio-compare-availability">${text("Disponueshmëria", "Availability")}: ${escapeHtml(item.availability || "unknown")}</small>
       <button type="button" data-compare-remove="${escapeHtml(item.id)}">${text("Hiq", "Remove")} ×</button>
     </article>`).join("");
   overlay.innerHTML = `
