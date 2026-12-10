@@ -22,6 +22,8 @@ jobs:
         run: npm run check
       - name: Test admin bootstrap and password reset
         run: npm run test:admin-bootstrap
+      - name: Test SQLite schema migrations
+        run: npm run test:db-migrations
       - name: Build production bundle
         run: npm run build
       - name: Build Docker image
