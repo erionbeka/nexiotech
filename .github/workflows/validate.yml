@@ -97,3 +97,11 @@ jobs:
           if [ -f /tmp/nexio-https-proxy.pid ]; then kill "$(cat /tmp/nexio-https-proxy.pid)" || true; fi
           docker rm -f nexio-ci || true
           docker volume rm nexio-ci-data nexio-ci-uploads || true
+      - name: Export generated npm lockfile for repository pinning
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-lockfile
+          path: package-lock.json
+          if-no-files-found: warn
+          retention-days: 1
