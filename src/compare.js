@@ -1,6 +1,7 @@
 const app = document.querySelector("#app");
 const STORAGE_KEY = "nexio-compare";
 const MAX_ITEMS = 3;
+const text = (sq, en) => document.documentElement.lang === "sq" ? sq : en;
 const readItems = () => {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -58,7 +59,7 @@ function ensureDock() {
   if (!dock) {
     dock = document.createElement("div");
     dock.id = "nexio-compare-dock";
-    dock.innerHTML = '<span class="nexio-compare-count"></span><button type="button" class="nexio-compare-open">Compare products <b>⇄</b></button><button type="button" class="nexio-compare-clear" aria-label="Clear comparison">×</button>';
+    dock.innerHTML = '<span class="nexio-compare-count"></span><button type="button" class="nexio-compare-open"><b>⇄</b></button><button type="button" class="nexio-compare-clear" aria-label="Clear comparison">×</button>';
     document.body.append(dock);
     dock.addEventListener("click", event => {
       if (event.target.closest(".nexio-compare-open")) openComparison();
@@ -70,7 +71,9 @@ function ensureDock() {
     });
   }
   dock.hidden = items.length === 0;
-  dock.querySelector(".nexio-compare-count").textContent = items.length + "/3 selected";
+  dock.querySelector(".nexio-compare-count").textContent = items.length + "/3 " + text("produkte", "selected");
+  dock.querySelector(".nexio-compare-open").lastChild.textContent = " " + text("Krahaso produktet", "Compare products");
+  dock.querySelector(".nexio-compare-clear").setAttribute("aria-label", text("Pastro krahasimin", "Clear comparison"));
 }
 
 function refresh() {
@@ -93,17 +96,17 @@ function openComparison() {
       <h3>${escapeHtml(item.name)}</h3>
       <strong>${escapeHtml(item.price)}</strong>
       ${item.oldPrice ? `<del>${escapeHtml(item.oldPrice)}</del>` : ""}
-      <a href="#/product/${encodeURIComponent(item.id)}" class="nexio-compare-view">View product ↗</a>
-      <button type="button" data-compare-remove="${escapeHtml(item.id)}">Remove ×</button>
+      <a href="#/product/${encodeURIComponent(item.id)}" class="nexio-compare-view">${text("Shiko produktin", "View product")} ↗</a>
+      <button type="button" data-compare-remove="${escapeHtml(item.id)}">${text("Hiq", "Remove")} ×</button>
     </article>`).join("");
   overlay.innerHTML = `
     <section class="nexio-compare-dialog" role="dialog" aria-modal="true" aria-labelledby="nexio-compare-title">
       <button type="button" class="nexio-compare-close" aria-label="Close">×</button>
-      <span class="nexio-compare-kicker">NEXIO TECH / PRODUCT DISCOVERY</span>
-      <h2 id="nexio-compare-title">Compare products</h2>
-      <p>Compare the published product names and prices side by side. Detailed technical specifications are not shown unless they are available in the product listing.</p>
-      <div class="nexio-compare-grid">${columns || '<p class="nexio-compare-empty">Choose products from the catalogue to compare them.</p>'}</div>
-      <div class="nexio-compare-footer"><span>${items.length} of 3 products selected</span><button type="button" class="nexio-compare-clear-dialog">Clear comparison</button></div>
+      <span class="nexio-compare-kicker">NEXIO TECH / ${text("ZBULO PRODUKTET", "PRODUCT DISCOVERY")}</span>
+      <h2 id="nexio-compare-title">${text("Krahaso produktet", "Compare products")}</h2>
+      <p>${text("Krahaso emrat dhe çmimet e publikuara krah për krah. Specifikimet teknike nuk shfaqen nëse nuk janë plotësuar në listimin e produktit.", "Compare published product names and prices side by side. Technical specifications are not shown unless they have been entered in the product listing.")}</p>
+      <div class="nexio-compare-grid">${columns || '<p class="nexio-compare-empty">' + text("Zgjidh produkte nga katalogu për t’i krahasuar.", "Choose products from the catalogue to compare them.") + '</p>'}</div>
+      <div class="nexio-compare-footer"><span>${items.length} ${text("nga 3 produkte të zgjedhura", "of 3 products selected")}</span><button type="button" class="nexio-compare-clear-dialog">${text("Pastro krahasimin", "Clear comparison")}</button></div>
     </section>`;
   overlay.addEventListener("click", event => {
     if (event.target === overlay || event.target.closest(".nexio-compare-close")) closeComparison();
@@ -135,7 +138,7 @@ app.addEventListener("click", event => {
   const existing = items.findIndex(item => item.id === product.id);
   if (existing >= 0) items.splice(existing, 1);
   else if (items.length >= MAX_ITEMS) {
-    button.title = "You can compare up to 3 products";
+    button.title = text("Mund të krahasosh deri në 3 produkte", "You can compare up to 3 products");
     return;
   } else items.push(product);
   save();
