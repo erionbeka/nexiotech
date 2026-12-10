@@ -254,8 +254,17 @@ try {
 
   // Save a staff-only note through the actual admin prompt and verify it is private to the admin API.
   const internalNote = "QA staff-only follow-up note.";
-  adminPage.once("dialog", dialog => dialog.accept(internalNote));
-  await requestRow.locator("button[data-action='admin-request-note']").click();
+  const filteredRequestRow = adminPage.locator(".admin-requests-panel:not(.admin-audit-panel) tbody tr").filter({ hasText: customerEmail });
+  const noteDialogPromise = adminPage.waitForEvent("dialog");
+  const noteResponsePromise = adminPage.waitForResponse(response =>
+    response.url().endsWith("/api/admin/quote-requests/" + requestId) &&
+    response.request().method() === "PATCH"
+  );
+  await filteredRequestRow.locator("button[data-action='admin-request-note']").click();
+  const noteDialog = await noteDialogPromise;
+  await noteDialog.accept(internalNote);
+  const noteResponse = await noteResponsePromise;
+  assert(noteResponse.status() === 200, `Saving the internal note returned HTTP ${noteResponse.status()}.`);
   await adminPage.getByText(internalNote, { exact: true }).waitFor({ state: "visible" });
   const noteApi = await adminPage.evaluate(async id => {
     const response = await fetch("/api/admin/quote-requests?status=contacted");
