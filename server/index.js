@@ -18,7 +18,7 @@ import { runMigrations } from "./migrations.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 const dataDir = path.resolve(root, process.env.DATA_DIR || "data");
-const uploadDir = path.resolve(process.env.UPLOAD_DIR || path.join(root, "public", "uploads"));
+const uploadDir = path.resolve(root, process.env.UPLOAD_DIR || path.join("public", "uploads"));
 await mkdir(dataDir, { recursive: true });
 await mkdir(uploadDir, { recursive: true });
 
@@ -246,7 +246,7 @@ app.post("/api/admin/uploads",requireAdmin,requireCsrf,upload.single("image"),as
   const type=await fileTypeFromBuffer(req.file.buffer);
   const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
   if(!type||!allowed[type.mime])return res.status(415).json({error:"Only JPEG, PNG, WebP and AVIF images are allowed."});
-  const name=`${randomUUID()}.${allowed[type.mime]}`;
+  await pruneExpiredOrphanUploads();\n  const name=`${randomUUID()}.${allowed[type.mime]}`;
   await writeFile(path.join(uploadDir,name),req.file.buffer,{flag:"wx",mode:0o644});
   res.status(201).json({url:`/uploads/${name}`});
  }catch(error){next(error);}
