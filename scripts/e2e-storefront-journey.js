@@ -253,6 +253,9 @@ try {
   }, customerEmail);
 
   // Save a staff-only note through the actual admin prompt and verify it is private to the admin API.
+  adminPage.on("console", message => console.log("[admin console]", message.text()));
+  adminPage.on("pageerror", error => console.log("[admin page error]", error.message));
+  adminPage.on("requestfailed", request => console.log("[admin request failed]", request.method(), request.url(), request.failure()?.errorText));
   const internalNote = "QA staff-only follow-up note.";
   const filteredRequestRow = adminPage.locator(".admin-requests-panel:not(.admin-audit-panel) tbody tr").filter({ hasText: customerEmail });
   const noteDialogPromise = adminPage.waitForEvent("dialog");
