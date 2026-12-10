@@ -76,7 +76,7 @@ try {
   // Exercise real catalogue filters and assert their results instead of swallowing selector errors.
   const expectedLenovoCount = catalogue.filter(product => product.brand === "Lenovo").length;
   await page.locator("#catalog-brand").selectOption("Lenovo");
-  const brandCount = Number((await page.locator("#products .result-count").textContent()).match(/\\d+/)?.[0] || 0);
+  const brandCount = Number((await page.locator("#products .result-count").textContent()).match(/\d+/)?.[0] || 0);
   assert(brandCount === expectedLenovoCount && brandCount > 0,
     `Brand filter returned ${brandCount} products; expected ${expectedLenovoCount} Lenovo products.`);
   await page.locator("#catalog-brand").selectOption("all");
@@ -88,7 +88,7 @@ try {
   const availability = availabilityCounts[0];
   assert(Boolean(availability), "The catalogue has no products with a recognized availability state.");
   await page.locator("#catalog-availability").selectOption(availability.value);
-  const availabilityResultCount = Number((await page.locator("#products .result-count").textContent()).match(/\\d+/)?.[0] || 0);
+  const availabilityResultCount = Number((await page.locator("#products .result-count").textContent()).match(/\d+/)?.[0] || 0);
   assert(availabilityResultCount === availability.count,
     `Availability filter returned ${availabilityResultCount}; expected ${availability.count} for ${availability.value}.`);
   await page.locator("#catalog-availability").selectOption("all");
@@ -97,7 +97,7 @@ try {
   const maxPrice = catalogue.reduce((maximum, product) => Math.max(maximum, product.price), 0);
   await page.locator("#catalog-min-price").fill(String(minPrice));
   await page.locator("#catalog-max-price").fill(String(maxPrice));
-  const priceResultCount = Number((await page.locator("#products .result-count").textContent()).match(/\\d+/)?.[0] || 0);
+  const priceResultCount = Number((await page.locator("#products .result-count").textContent()).match(/\d+/)?.[0] || 0);
   assert(priceResultCount === catalogue.length,
     `Price range filter returned ${priceResultCount}; expected all ${catalogue.length} products in the catalogue range.`);
   await page.locator("#catalog-min-price").fill("");
