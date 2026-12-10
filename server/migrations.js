@@ -16,10 +16,6 @@ const migrations = [
           id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE,
           passwordHash TEXT NOT NULL, createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
-        CREATE TABLE IF NOT EXISTS sessions (
-          sid TEXT PRIMARY KEY, expired INTEGER, sess TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS sessions_expired_idx ON sessions(expired);
         CREATE TABLE IF NOT EXISTS quote_requests (
           id TEXT PRIMARY KEY, customerName TEXT NOT NULL, email TEXT NOT NULL,
           phone TEXT NOT NULL, city TEXT NOT NULL, note TEXT DEFAULT '',
@@ -55,6 +51,18 @@ const migrations = [
       db.exec("UPDATE products SET updatedAt = createdAt WHERE updatedAt IS NULL OR updatedAt = ''");
       db.exec("UPDATE quote_requests SET createdAt = CURRENT_TIMESTAMP WHERE createdAt IS NULL OR createdAt = ''");
       db.exec("UPDATE quote_requests SET updatedAt = createdAt WHERE updatedAt IS NULL OR updatedAt = ''");
+    }
+  },
+  {
+    version: 2,
+    name: "move_sessions_into_primary_database",
+    up(db) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS sessions (
+          sid TEXT PRIMARY KEY, expired INTEGER, sess TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS sessions_expired_idx ON sessions(expired);
+      `);
     }
   }
 ];
