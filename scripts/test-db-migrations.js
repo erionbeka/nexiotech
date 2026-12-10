@@ -3,6 +3,7 @@ import Database from "better-sqlite3";
 import { runMigrations } from "../server/migrations.js";
 
 const db = new Database(":memory:");
+const freshDb = new Database(":memory:");
 try {
   db.exec(`
     CREATE TABLE products (
