@@ -267,10 +267,14 @@ app.addEventListener("change",event=>{
   .then(()=>{const row=state.adminRequests.find(x=>x.id===id);if(row)row.status=status;toast(state.lang==="sq"?"Statusi u përditësua.":"Request status updated.")})
   .catch(error=>{toast(error.message);renderAdmin()});
 });
+app.addEventListener("submit",event=>{
+ if(event.target instanceof HTMLFormElement && event.target.id==="admin-product-form"){
+  event.preventDefault();
+  void handleAdminProductSubmit(event);
+ }
+},true);
 document.addEventListener("submit",async event=>{
- if(event.target.id==="admin-product-form"){
-  await handleAdminProductSubmit(event);
- }else if(event.target.id==="admin-request-search-form"){
+ if(event.target.id==="admin-request-search-form"){
   event.preventDefault();state.adminRequestQuery=String(new FormData(event.target).get("q")||"").trim();state.adminRequestOffset=0;
   try{await loadAdminRequests();renderAdmin();}catch(error){toast(error.message);}
  }else if(event.target.id==="admin-login-form"){
