@@ -59,7 +59,7 @@ if (!adminCount && process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
 }
 
 async function removeUnreferencedUpload(image) {
- const match = /^\\/uploads\\/([a-zA-Z0-9._-]+)$/.exec(String(image || ""));
+ const match = /^\/uploads\/([a-zA-Z0-9._-]+)$/.exec(String(image || ""));
  if (!match) return;
  const referenced = db.prepare("SELECT 1 FROM products WHERE image=? LIMIT 1").get(image);
  if (!referenced) await unlink(path.join(uploadDir, match[1])).catch(error => {
@@ -71,7 +71,7 @@ async function pruneExpiredOrphanUploads() {
  const files = await readdir(uploadDir, { withFileTypes: true });
  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
  for (const file of files) {
-  if (!file.isFile() || !/^[a-zA-Z0-9-]+\\.(?:jpg|png|webp|avif)$/.test(file.name)) continue;
+  if (!file.isFile() || !/^[a-zA-Z0-9-]+\.(?:jpg|png|webp|avif)$/.test(file.name)) continue;
   const fullPath = path.join(uploadDir, file.name);
   const details = await stat(fullPath).catch(() => null);
   if (!details || details.mtimeMs > cutoff) continue;
@@ -170,15 +170,20 @@ app.post("/api/admin/products",requireAdmin,requireCsrf,(req,res)=>{
 });
 app.put("/api/admin/products/:id",requireAdmin,requireCsrf,async(req,res)=>{
  try{
+  const previous = db.prepare("SELECT image FROM products WHERE id=?").get(req.params.id);
   const p=cleanProduct({...req.body,id:req.params.id});
   const result=db.prepare(`UPDATE products SET brand=@brand,category=@category,sq=@sq,en=@en,price=@price,oldPrice=@oldPrice,image=@image,label=@label,featured=@featured,newArrival=@newArrival,status=@status,stock=@stock,descriptionSq=@descriptionSq,descriptionEn=@descriptionEn,updatedAt=CURRENT_TIMESTAMP WHERE id=@id`).run(p);
   if(!result.changes)return res.status(404).json({error:"Product not found."});
-  res.json(publicProduct(db.prepare("SELECT * FROM products WHERE id=?").get(p.id)));
+  const saved = db.prepare("SELECT * FROM products WHERE id=?").get(p.id);
+  if (previous?.image && previous.image !== saved.image) await removeUnreferencedUpload(previous.image);
+  res.json(publicProduct(saved));
  }catch(e){res.status(400).json({error:e.message});}
 });
-app.delete("/api/admin/products/:id",requireAdmin,requireCsrf,(req,res)=>{
+app.delete("/api/admin/products/:id",requireAdmin,requireCsrf,async(req,res)=>{
+ const existing = db.prepare("SELECT image FROM products WHERE id=?").get(req.params.id);
  const result=db.prepare("DELETE FROM products WHERE id=?").run(req.params.id);
  if(!result.changes)return res.status(404).json({error:"Product not found."});
+ if (existing?.image) await removeUnreferencedUpload(existing.image);
  res.json({ok:true});
 });
 
@@ -246,7 +251,8 @@ app.post("/api/admin/uploads",requireAdmin,requireCsrf,upload.single("image"),as
   const type=await fileTypeFromBuffer(req.file.buffer);
   const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
   if(!type||!allowed[type.mime])return res.status(415).json({error:"Only JPEG, PNG, WebP and AVIF images are allowed."});
-  await pruneExpiredOrphanUploads();\n  const name=`${randomUUID()}.${allowed[type.mime]}`;
+  await pruneExpiredOrphanUploads();
+  const name=`${randomUUID()}.${allowed[type.mime]}`;
   await writeFile(path.join(uploadDir,name),req.file.buffer,{flag:"wx",mode:0o644});
   res.status(201).json({url:`/uploads/${name}`});
  }catch(error){next(error);}
