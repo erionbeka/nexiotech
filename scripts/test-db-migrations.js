@@ -5,6 +5,12 @@ import { runMigrations } from "../server/migrations.js";
 const db = new Database(":memory:");
 const freshDb = new Database(":memory:");
 try {
+  runMigrations(freshDb);
+  assert.equal(freshDb.pragma("user_version", { simple: true }), 1);
+  assert.equal(freshDb.prepare("SELECT COUNT(*) AS count FROM products").get().count, 0);
+  assert.ok(freshDb.prepare("PRAGMA table_info(products)").all().some(column => column.name === "updatedAt"));
+  freshDb.close();
+
   db.exec(`
     CREATE TABLE products (
       id TEXT PRIMARY KEY, brand TEXT NOT NULL, category TEXT NOT NULL,
@@ -49,4 +55,5 @@ try {
   console.log("Database migration regression test passed: legacy rows preserved, defaults applied, repeat run safe, future versions rejected.");
 } finally {
   db.close();
+  if (freshDb.open) freshDb.close();
 }
