@@ -230,6 +230,8 @@ try {
   const createdProduct = await createResponse.json();
   assert(createdProduct.id === qaSku && createdProduct.stock === 7 && createdProduct.featured && createdProduct.newArrival,
     "The created product did not preserve its submitted fields.");
+  assert(createdProduct.specs?.Processor === "QA Core i7" && createdProduct.specs?.RAM === "16 GB" && createdProduct.availability === "in_stock", "Structured product fields were not persisted.");
+  assert(createdProduct.warrantyText === "QA warranty wording" && createdProduct.deliveryText === "QA delivery wording", "Customer-facing product terms were not persisted.");
   assert(createdProduct.image.startsWith("/uploads/"), "The created product did not reference the uploaded image.");
   const uploadedImageResponse = await adminPage.request.get(browserUrl + createdProduct.image);
   assert(uploadedImageResponse.status() === 200, "The uploaded product image could not be served back.");
