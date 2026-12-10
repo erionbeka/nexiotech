@@ -1,62 +1,63 @@
 # Nexio Tech — product and launch readiness audit
 
-Audit baseline: `main` at `de1b3ba275d33b556b4940eac5ad6347d139cf9c` (10 December 2026).
+Audit baseline: `main` at `de1b3ba275d33b556b4940eac5ad6347d139cf9c` plus this feature branch's changes (10 December 2026).
 
-This is a code-level review of the repository, not a live production or legal certification.
+This is a code-level review. It is not a production deployment, legal certification, payment certification or supplier-data verification.
 
-## Already implemented — do not rebuild
+## Implemented in the feature branch
 
-- Albanian/English storefront, responsive layouts, search and category navigation.
-- Product detail routes, descriptions, related products, cart and browser-persisted wishlist.
+- Side-by-side comparison for up to three products, including current catalogue specifications and availability.
+- Product technical specifications stored as validated JSON key/value data; no specifications are fabricated.
+- Explicit availability states: unconfirmed, in stock, out of stock and available to order.
+- Optional per-product warranty and delivery text, editable by admins and displayed only when entered.
+- Storefront filters for brand, availability and price range; sorting by featured, price, newest and discount.
+- Product catalogue pagination in the admin workspace.
+- Admin activity history for product create/update/delete and quote status/internal-note changes.
+- Internal staff-only notes on quote requests, plus new, contacted, confirmed, processing, shipped, completed and cancelled workflow states.
+- Clean product and category URLs, route-specific page titles/descriptions/canonical metadata, Product structured data, dynamic sitemap and robots.txt.
+- Albanian/English comparison and catalogue UI.
+- Existing quote-request flow, searchable/paginated inbox, image upload validation, SQLite persistence, Docker Compose volumes, health checks, backup scripts and CI browser journey remain in place.
+
+## Already implemented before this branch — do not rebuild
+
+- Albanian-first and English storefront, search and category navigation.
+- Product details, related products, cart and browser-persisted wishlist.
 - Product catalogue administration: create, edit, archive, restore and permanently delete.
-- Product image uploads with server-side file type checks.
-- SQLite persistence for products, admins, sessions and quote requests.
-- Quote request submission with customer details, product/quantity/price snapshots, stale-price protection, searchable admin inbox, status updates and pagination.
-- Docker Compose deployment, persistent database/upload volumes, health checks and backup/restore scripts.
-- CI build, dependency audit, container smoke checks and a Playwright storefront/admin journey.
-- This branch adds a browser-persisted comparison tray for up to three products. It compares only published fields currently available to the storefront; it does not invent technical specifications.
+- Quote request submission with customer details, product/quantity/price snapshots and stale-price protection.
+- Admin quote inbox with pagination and status changes.
+- Docker Compose packaging, persistent database/upload volumes, health checks and backup/restore scripts.
+- Dependency audit, production build, container smoke checks and Playwright storefront/admin tests.
 
-## Remaining product gaps
+## Remaining work requiring real business choices or external services
 
-### P1 — catalogue decision support
-- Add structured technical attributes (for example CPU, RAM, storage, display, connectivity and dimensions) with category-specific fields.
-- Add brand, price-range and availability filters, plus sort by price, newest and discount.
-- Add a proper stock state model. The current numeric stock field is editable in admin, but zero currently does not distinguish out-of-stock from unknown/not-maintained inventory.
-- Add warranty and delivery fields only after the business has confirmed the actual terms for each product or product class.
+### Commercial operations
+- The current cart remains a quote/enquiry workflow, not paid checkout. No payment is collected, stock is not reserved, and no tax/shipping calculation or invoice is generated.
+- Customer/staff email notifications require a chosen and configured transactional email provider.
+- Customer accounts, saved server-side carts and customer order history are not implemented.
+- The quote pipeline is an internal fulfilment workflow, not a separate accounting-grade order ledger.
 
-### P1 — commercial operations
-- The current cart is a quote/order enquiry workflow, not checkout. It does not collect payment, reserve stock, calculate shipping/tax or issue invoices.
-- Add transactional email notifications to customers and staff after selecting and configuring a real email provider.
-- Define whether quote requests become orders manually or through an order-management workflow; add order records and fulfilment states only when that process is agreed.
-- Customer accounts, saved server-side carts and order history are not implemented.
+### Customer trust and policy
+- Confirm the public business email, phone, registered business details and customer-support hours before publishing them.
+- Approve and publish delivery, warranty, returns/refunds, privacy and terms content. The app must not invent warranty periods, delivery prices, return windows or legal statements.
+- Confirm the real delivery coverage, fulfilment process and warranty handling.
+- Newsletter signup remains informational until a consent-aware email provider is configured.
+- Genuine customer reviews require a verified-purchase/review process.
 
-### P1 — customer trust and policy
-- Publish real business contact details and a working contact page.
-- Publish delivery, warranty, returns/refunds, privacy and terms pages after the business has approved the content.
-- Add a clear business purchasing/contact path for volume quotes and institutional customers.
-- Do not publish placeholder guarantees, invented warranty periods, delivery prices, return windows or legal statements.
+### Catalogue and operations
+- Replace demonstration catalogue entries, imagery and indicative prices with supplier-verified products, specifications, availability and pricing before real sales.
+- Product admin pagination currently operates on the loaded catalogue; move filtering/pagination server-side if the catalogue becomes large.
+- Add staff roles/invitations if more than one person will administer the store.
+- Add image optimization/size validation and monitor Core Web Vitals.
+- Rehearse backup restoration on the intended Ubuntu/Proxmox host before launch.
 
-### P2 — SEO and growth
-- Add product-specific title/description metadata and canonical URLs.
-- Add sitemap.xml, robots.txt and Product structured data using verified product data.
-- Add image dimensions/alt-text quality checks and monitor Core Web Vitals.
-- Newsletter signup is currently explanatory UI only; it needs a consent-aware provider integration before it can collect subscriptions.
-- Add genuine customer reviews only after a verified review process exists.
+## Launch sequence
 
-### P2 — administration and operations
-- Add pagination or server-side search to the product catalogue admin list before the catalogue grows substantially.
-- Add audit history for price, stock, status and listing changes.
-- Add role separation if more than one staff member will administer the store.
-- Document and rehearse backup restoration on the eventual Ubuntu/Proxmox host before launch.
+1. Confirm supplier-backed catalogue data and the public business/contact details.
+2. Approve customer policies and delivery/warranty terms.
+3. Decide whether to remain quote-first or integrate a payment provider that supports the business in Kosovo.
+4. If customer/staff notifications are required, select an email provider and configure production credentials securely.
+5. Deploy behind HTTPS on the intended Ubuntu/Proxmox host, then run the full browser journey and restore test against that deployment.
 
-## Launch blockers / external decisions
+## Deliberately not guessed or configured
 
-1. Confirm supplier-backed catalogue data, images, prices and availability.
-2. Confirm legal business identity, public contact channels and approved customer policies.
-3. Decide whether the launch remains quote-first or requires online payment; if payment is needed, select a provider that supports the business and Kosovo.
-4. Decide delivery coverage, pricing, fulfilment process and warranty handling.
-5. Deploy behind HTTPS on the intended Ubuntu/Proxmox host, then run the browser journey against the deployed URL and verify backup restoration.
-
-## Explicitly out of scope for this code-only pass
-
-No payment provider, email provider, shipping integration, supplier inventory sync, legal text, warranty promise, production credentials or deployment target has been guessed or configured.
+No payment gateway, email provider, shipping integration, supplier inventory sync, legal wording, warranty promise, delivery price, production credential or deployment target has been invented or configured.
