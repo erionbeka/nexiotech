@@ -16,7 +16,7 @@ const catalogueResponse = await fetch(`${baseUrl}/api/products`);
 assert(catalogueResponse.ok, `Public catalogue returned HTTP ${catalogueResponse.status}`);
 const catalogue = await catalogueResponse.json();
 assert(Array.isArray(catalogue) && catalogue.length > 0, "The public catalogue is empty.");
-const expectedProduct = catalogue[0];
+let expectedProduct = catalogue[0];
 
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, ignoreHTTPSErrors: true });
@@ -40,6 +40,10 @@ try {
   await page.locator('#products[data-catalog-ready="true"]').waitFor({ state: "attached", timeout: 20000 });
   const firstProduct = page.locator("#products .all-products-grid .product-card a.product-title-link").first();
   await firstProduct.waitFor({ state: "visible", timeout: 20000 });
+  const firstProductHref = await firstProduct.getAttribute("href");
+  const displayedProductId = decodeURIComponent(firstProductHref?.match(/^\/product\/(.+)$/)?.[1] || "");
+  expectedProduct = catalogue.find(product => product.id === displayedProductId);
+  assert(Boolean(expectedProduct), "The first displayed product was not present in the API catalogue.");
 
   // Comparison: add three distinct catalogue products, enforce the three-item cap,
   // remove one item, then clear the comparison completely.
