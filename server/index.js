@@ -147,7 +147,7 @@ app.get("/api/health", (_req,res)=>{
  const adminCount=db.prepare("SELECT COUNT(*) AS count FROM admins").get().count;
  res.json(production?{ok:true}:{ok:true,diagnostics:{databaseFile:path.join(dataDir,"nexio.sqlite"),adminCount,processId:process.pid}});
 });
-app.get("/api/products", (_req,res)=>res.json(activeProducts.all().map(publicProduct)));
+app.get("/api/products", (_req,res)=>res.json(activeProducts.all().map(row=>({...publicProduct(row),specs:JSON.parse(row.specsJson||"{}")}))));
 app.get("/api/auth/me", (req,res)=>res.json({authenticated:!!req.session.adminId,email:req.session.adminEmail||null,csrfToken:makeCsrf(req)}));
 app.post("/api/auth/login",loginLimiter,async(req,res)=>{
  const email=String(req.body?.email||"").trim().toLowerCase(), password=String(req.body?.password||"");
