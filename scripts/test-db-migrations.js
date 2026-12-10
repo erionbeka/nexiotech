@@ -6,9 +6,10 @@ const db = new Database(":memory:");
 const freshDb = new Database(":memory:");
 try {
   runMigrations(freshDb);
-  assert.equal(freshDb.pragma("user_version", { simple: true }), 1);
+  assert.equal(freshDb.pragma("user_version", { simple: true }), 2);
   assert.equal(freshDb.prepare("SELECT COUNT(*) AS count FROM products").get().count, 0);
   assert.ok(freshDb.prepare("PRAGMA table_info(products)").all().some(column => column.name === "updatedAt"));
+  assert.ok(freshDb.prepare("PRAGMA table_info(sessions)").all().some(column => column.name === "sid"));
   freshDb.close();
 
   db.exec(`
@@ -33,7 +34,7 @@ try {
   `);
 
   runMigrations(db);
-  assert.equal(db.pragma("user_version", { simple: true }), 1);
+  assert.equal(db.pragma("user_version", { simple: true }), 2);
   const product = db.prepare("SELECT * FROM products WHERE id='legacy-1'").get();
   assert.equal(product.brand, "Legacy brand");
   assert.equal(product.status, "active");
@@ -44,9 +45,10 @@ try {
   assert.equal(request.status, "new");
   assert.equal(request.note, "");
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM admins").get().count, 1);
+  assert.ok(db.prepare("PRAGMA table_info(sessions)").all().some(column => column.name === "sid"));
 
   runMigrations(db);
-  assert.equal(db.pragma("user_version", { simple: true }), 1);
+  assert.equal(db.pragma("user_version", { simple: true }), 2);
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM products").get().count, 1);
   assert.throws(() => {
     db.pragma("user_version = 99");
