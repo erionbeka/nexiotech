@@ -41,7 +41,7 @@ try {
   await page.locator(".nexio-compare-toggle").nth(1).click();
   await page.locator("#nexio-compare-dock").waitFor({ state: "visible" });
   await page.locator(".nexio-compare-open").click();
-  await page.locator("#nexio-compare-overlay .nexio-compare-product").waitFor({ state: "visible" });
+  await page.locator("#nexio-compare-overlay").waitFor({ state: "visible" });
   assert(await page.locator("#nexio-compare-overlay .nexio-compare-product").count() === 2,
     "The comparison view did not show both selected products.");
   await page.locator(".nexio-compare-close").click();
