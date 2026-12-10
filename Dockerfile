@@ -6,8 +6,8 @@ WORKDIR /app
 # better-sqlite3 uses a native Node addon; keep build tools in the image for reliable installs.
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++     && rm -rf /var/lib/apt/lists/*
 
-COPY package.json ./
-RUN npm install --include=dev
+COPY package.json package-lock.json ./
+RUN npm ci --include=dev
 
 COPY . .
 RUN npm run build && npm prune --omit=dev     && mkdir -p /app/data /app/public/uploads     && chown -R node:node /app
