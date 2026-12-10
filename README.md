@@ -86,6 +86,12 @@ For local development, run `npm run admin:create` from the project. The command 
 
 For Docker, bootstrap the first account with `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` (minimum 14 characters) in the container environment. Remove those bootstrap values after the first account is created; do not put production credentials in source control.
 
+## Database migrations
+
+SQLite schema changes are tracked with `PRAGMA user_version` and applied transactionally at server startup. Existing databases are upgraded in place; the migration regression test verifies that legacy product, admin, and quote-request records are preserved. Back up the `data` volume before deploying schema changes.
+
+Uploaded images no longer referenced by a product are removed when a product is deleted or its image is replaced. Older orphaned upload files are pruned on the next successful upload after a 24-hour grace period; referenced images are never removed.
+
 ## Structure
 
 - `src/main.js` — storefront routes, cart, wishlist and quote submission
