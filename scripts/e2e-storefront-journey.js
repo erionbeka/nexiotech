@@ -204,7 +204,7 @@ try {
     response.url().endsWith("/api/admin/products") && response.request().method() === "POST",
     { timeout: 10000 }
   );
-  await productForm.locator('button[type="submit"]').click();
+  await productForm.locator('button[data-action="admin-product-save"]').click();
   const [uploadResponse, createResponse] = await Promise.all([uploadPromise, createPromise]);
   assert(!uploadResponse.waitError, "Product image upload request was not observed: " + uploadResponse.waitError);
   assert(!createResponse.waitError, "Product creation request was not observed: " + createResponse.waitError);
@@ -236,7 +236,7 @@ try {
   const updatePromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/products/" + qaSku) && response.request().method() === "PUT"
   );
-  await editForm.locator('button[type="submit"]').click();
+  await editForm.locator('button[data-action="admin-product-save"]').click();
   const updateResponse = await updatePromise;
   assert(updateResponse.status() === 200, `Product update returned HTTP ${updateResponse.status()}.`);
   assert((await updateResponse.json()).price === 44.5, "The edited product price was not persisted.");
