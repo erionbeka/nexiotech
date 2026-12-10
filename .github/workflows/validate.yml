@@ -80,7 +80,7 @@ jobs:
           curl -fsS -H "Cookie: nexio.sid=$session_cookie" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"completed"}' "http://127.0.0.1:4174/api/admin/quote-requests/$request_id"
           touch .env
           docker compose config --quiet
-          docker compose config | grep -q '127.0.0.1:4174:4174'
+          docker compose config | grep -q 'host_ip: 127.0.0.1'
       - name: Install Playwright and Chromium for browser journey
         run: |
           npm install --no-save --no-package-lock playwright
