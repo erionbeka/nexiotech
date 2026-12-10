@@ -237,11 +237,11 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
   if(product){
    const status=product.status==="archived"?"active":"archived";
    apiRequest("/api/admin/products/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({...product,status})})
-    .then(saved=>{products=products.map(x=>x.id===id?saved:x);if(state.adminEdit===id)state.adminEdit=null;renderAdmin();toast(status==="archived"?(state.lang==="sq"?"Produkti u arkivua.":"Product archived."):(state.lang==="sq"?"Produkti u rikthye.":"Product restored."));})
+    .then(async saved=>{products=products.map(x=>x.id===id?saved:x);state.adminAuditLogs=await apiRequest("/api/admin/audit-log?limit=30");if(state.adminEdit===id)state.adminEdit=null;renderAdmin();toast(status==="archived"?(state.lang==="sq"?"Produkti u arkivua.":"Product archived."):(state.lang==="sq"?"Produkti u rikthye.":"Product restored."));})
     .catch(error=>toast(error.message));
   }
  }
- if(action==="admin-delete"){const p=products.find(x=>x.id===id);if(p&&window.confirm(state.lang==="sq"?`A dëshiron ta fshish ${p.sq}?`:`Delete ${p.en}?`)){apiRequest(`/api/admin/products/${encodeURIComponent(id)}`,{method:"DELETE"}).then(()=>{products=products.filter(x=>x.id!==id);state.cart=state.cart.filter(x=>x.id!==id);state.saved=state.saved.filter(x=>x!==id);persist();if(state.adminEdit===id)state.adminEdit=null;renderAdmin()}).catch(e=>toast(e.message))}}
+ if(action==="admin-delete"){const p=products.find(x=>x.id===id);if(p&&window.confirm(state.lang==="sq"?`A dëshiron ta fshish ${p.sq}?`:`Delete ${p.en}?`)){apiRequest(`/api/admin/products/${encodeURIComponent(id)}`,{method:"DELETE"}).then(async()=>{state.adminAuditLogs=await apiRequest("/api/admin/audit-log?limit=30");products=products.filter(x=>x.id!==id);state.cart=state.cart.filter(x=>x.id!==id);state.saved=state.saved.filter(x=>x!==id);persist();if(state.adminEdit===id)state.adminEdit=null;renderAdmin()}).catch(e=>toast(e.message))}}
  if(action==="admin-logout"){apiRequest("/api/auth/logout",{method:"POST"}).then(()=>{state.adminAuthenticated=false;state.adminEmail=null;state.csrfToken=null;state.adminRequests=[];state.adminEdit=null;products=seedProducts.map(p=>({...p,status:"active",stock:0}));renderAdmin()}).catch(e=>toast(e.message))}
  if(action==="admin-export"){const blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="nexio-products.json";a.click();URL.revokeObjectURL(url)}
  if(action==="catalog-page"){state.catalogPage=Number(button.dataset.page);render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"})}
@@ -284,7 +284,7 @@ app.addEventListener("change",event=>{
  if(!select)return;
  const {id}=select.dataset,status=select.value;
  apiRequest("/api/admin/quote-requests/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status})})
-  .then(()=>{const row=state.adminRequests.find(x=>x.id===id);if(row)row.status=status;toast(state.lang==="sq"?"Statusi u përditësua.":"Request status updated.")})
+  .then(async()=>{const row=state.adminRequests.find(x=>x.id===id);if(row)row.status=status;state.adminAuditLogs=await apiRequest("/api/admin/audit-log?limit=30");renderAdmin();toast(state.lang==="sq"?"Statusi u përditësua.":"Request status updated.")})
   .catch(error=>{toast(error.message);renderAdmin()});
 });
 document.addEventListener("submit",event=>{
@@ -322,7 +322,7 @@ document.addEventListener("submit",async event=>{
   }
  }else if(event.target.id==="search-form"){event.preventDefault();state.query=document.querySelector("#search-input").value.trim();render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"});}
 },true);
-app.addEventListener("input",event=>{if(event.target.id==="admin-search"){state.adminQuery=event.target.value;const cursor=event.target.selectionStart;const page=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail,requests:state.adminRequests});app.innerHTML=page;const input=document.querySelector("#admin-search");input?.focus();input?.setSelectionRange(cursor,cursor)}else if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
+app.addEventListener("input",event=>{if(event.target.id==="admin-search"){state.adminQuery=event.target.value;const cursor=event.target.selectionStart;const page=renderAdminPage({products,categories,lang:state.lang,editingId:state.adminEdit,query:state.adminQuery,authenticated:state.adminAuthenticated,user:state.adminEmail,requests:state.adminRequests,requestTotal:state.adminRequestTotal,requestQuery:state.adminRequestQuery,requestStatus:state.adminRequestStatus,requestOffset:state.adminRequestOffset,requestLimit:state.adminRequestLimit,productPage:state.adminProductPage,productLimit:state.adminProductLimit,auditLogs:state.adminAuditLogs});app.innerHTML=page;const input=document.querySelector("#admin-search");input?.focus();input?.setSelectionRange(cursor,cursor)}else if(event.target.id==="search-input"){state.query=event.target.value;state.catalogPage=0;updateProductResults()}});
 render();
 loadPublicProducts().then(()=>{if(routeFromHash().type!=="admin")render();});
 startBrandIntroLoop();
