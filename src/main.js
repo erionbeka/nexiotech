@@ -270,11 +270,6 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="checkout"){state.modal={type:"checkout"};render()}
 }
 app.addEventListener("click",event=>{
- const productLink=event.target.closest("a.product-title-link, a.product-open");
- if(productLink){
-  const match=productLink.pathname.match(/^\/product\/([^/]+)$/);
-  if(match){event.preventDefault();go("#/product/"+decodeURIComponent(match[1]));return;}
- }
  const button=event.target.closest("[data-action]");
  if(button&&["admin-requests-prev","admin-requests-next"].includes(button.dataset.action)){
   event.preventDefault();state.adminRequestOffset=Math.max(0,state.adminRequestOffset+(button.dataset.action==="admin-requests-next"?1:-1)*state.adminRequestLimit);
