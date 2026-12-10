@@ -114,7 +114,7 @@ try {
   const loginPayload = await loginResponse.json();
   assert(loginResponse.status() === 200,
     "Admin login returned HTTP " + loginResponse.status() + ": " + JSON.stringify(loginPayload));
-  await adminPage.locator(".admin-requests-panel").waitFor({ state: "visible", timeout: 15000 }).catch(async error => {
+  await adminPage.locator(".admin-requests-panel:not(.admin-audit-panel)").waitFor({ state: "visible", timeout: 15000 }).catch(async error => {
     const loginError = await adminPage.locator("#admin-login-error").textContent().catch(() => "");
     const bodyText = await adminPage.locator("body").innerText().catch(() => "");
     throw new Error("Admin login did not open the workspace. Login message: " + loginError + ". Page: " + bodyText.slice(0, 1200) + ". " + error.message);
@@ -128,7 +128,7 @@ try {
   await adminPage.locator("#admin-request-search-form input[name='q']").fill(customerEmail);
   await adminPage.locator("#admin-request-search-form button[type='submit']").click();
 
-  const requestRow = adminPage.locator(".admin-requests-panel tbody tr").filter({ hasText: customerEmail });
+  const requestRow = adminPage.locator(".admin-requests-panel:not(.admin-audit-panel) tbody tr").filter({ hasText: customerEmail });
   await requestRow.waitFor({ state: "visible", timeout: 10000 });
   assert((await requestRow.textContent()).includes(customerNote),
     "The customer note was not visible in the admin quote inbox.");
@@ -157,7 +157,7 @@ try {
   assert(filteredRequests.items.some(item => item.email === customerEmail && item.status === "contacted"),
     "The server did not return the updated Contacted status after filtering.");
   await adminPage.waitForFunction(email => {
-    const row = [...document.querySelectorAll(".admin-requests-panel tbody tr")]
+    const row = [...document.querySelectorAll(".admin-requests-panel:not(.admin-audit-panel) tbody tr")]
       .find(element => element.innerText.includes(email));
     return row?.querySelector("select[data-request-status]")?.value === "contacted";
   }, customerEmail);
