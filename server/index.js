@@ -143,6 +143,15 @@ function cleanProduct(input) {
  return {id,brand,category,sq,en,price,oldPrice,image,label:oldPrice?"OFFER":"",featured:p.featured?1:0,newArrival:p.newArrival?1:0,status:p.status==="archived"?"archived":"active",stock,descriptionSq:String(p.descriptionSq||"").slice(0,5000),descriptionEn:String(p.descriptionEn||"").slice(0,5000),specsJson:JSON.stringify(specs),availability,warrantyText,deliveryText};
 }
 
+app.get("/sitemap.xml",(req,res)=>{
+ const origin=`${req.protocol}://${req.get("host")}`;
+ const rows=activeProducts.all();
+ const urls=[{loc:origin+"/",lastmod:new Date().toISOString().slice(0,10)}];
+ for(const row of rows)urls.push({loc:origin+"/product/"+encodeURIComponent(row.id),lastmod:String(row.updatedAt||row.createdAt||"").slice(0,10)});
+ for(const category of [...new Set(rows.map(row=>row.category))])urls.push({loc:origin+"/category/"+encodeURIComponent(category)});
+ const xmlEscape=value=>String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[char]));
+ res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(url=>`<url><loc>${xmlEscape(url.loc)}</loc>${url.lastmod? `<lastmod>${xmlEscape(url.lastmod)}</lastmod>`:""}</url>`).join("")}</urlset>`);
+});
 app.get("/api/health", (_req,res)=>{
  const adminCount=db.prepare("SELECT COUNT(*) AS count FROM admins").get().count;
  res.json(production?{ok:true}:{ok:true,diagnostics:{databaseFile:path.join(dataDir,"nexio.sqlite"),adminCount,processId:process.pid}});
