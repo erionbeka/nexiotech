@@ -232,6 +232,7 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="admin-cancel"){state.adminEdit=null;render()}
  if(action==="admin-edit"){state.adminEdit=id;render()}
  if(action==="admin-products-page"){state.adminProductPage=Math.max(0,Number(button.dataset.page)||0);renderAdmin()}
+ if(action==="admin-request-note"){const row=state.adminRequests.find(item=>item.id===id);const note=window.prompt(state.lang==="sq"?"Shënim i brendshëm (vetëm për ekipin):":"Internal note (staff only):",row?.adminNote||"");if(note!==null){apiRequest("/api/admin/quote-requests/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({adminNote:note})}).then(async result=>{if(row)row.adminNote=result.adminNote;state.adminAuditLogs=await apiRequest("/api/admin/audit-log?limit=30");renderAdmin();toast(state.lang==="sq"?"Shënimi u ruajt.":"Internal note saved.")}).catch(error=>toast(error.message))}}
  if(action==="admin-toggle-status"){
   const product=products.find(x=>x.id===id);
   if(product){
