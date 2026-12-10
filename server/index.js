@@ -242,7 +242,7 @@ app.post("/api/quote-requests",quoteLimiter,(req,res)=>{
 app.get("/api/admin/quote-requests",requireAdmin,(req,res)=>{
  const query=String(req.query.q||"").trim().slice(0,120);
  const status=String(req.query.status||"all");
- const allowedStatuses=["new","contacted","confirmed","completed","cancelled"];
+ const allowedStatuses=["new","contacted","confirmed","processing","shipped","completed","cancelled"];
  if(status!=="all"&&!allowedStatuses.includes(status))return res.status(400).json({error:"Invalid request status filter."});
  const limitRaw=Number(req.query.limit??20),offsetRaw=Number(req.query.offset??0);
  if(!Number.isInteger(limitRaw)||limitRaw<1||limitRaw>100||!Number.isInteger(offsetRaw)||offsetRaw<0||offsetRaw>1000000)return res.status(400).json({error:"Invalid pagination values."});
@@ -255,12 +255,14 @@ app.get("/api/admin/quote-requests",requireAdmin,(req,res)=>{
  res.json({items:rows.map(row=>({...row,items:JSON.parse(row.itemsJson)})),total,limit:limitRaw,offset:offsetRaw});
 });
 app.patch("/api/admin/quote-requests/:id",requireAdmin,requireCsrf,(req,res)=>{
- const status=String(req.body?.status||"");
- if(!["new","contacted","confirmed","completed","cancelled"].includes(status))return res.status(400).json({error:"Invalid request status."});
- const result=db.prepare("UPDATE quote_requests SET status=?,updatedAt=CURRENT_TIMESTAMP WHERE id=?").run(status,req.params.id);
- if(!result.changes)return res.status(404).json({error:"Request not found."});
- audit(req,"quote.status","quote_request",req.params.id,`Status changed to ${status}`);
- res.json({ok:true});
+ const current=db.prepare("SELECT status,adminNote FROM quote_requests WHERE id=?").get(req.params.id);
+ if(!current)return res.status(404).json({error:"Request not found."});
+ const status=req.body?.status===undefined?current.status:String(req.body.status);
+ const adminNote=req.body?.adminNote===undefined?current.adminNote:String(req.body.adminNote).trim().slice(0,1500);
+ if(!["new","contacted","confirmed","processing","shipped","completed","cancelled"].includes(status))return res.status(400).json({error:"Invalid request status."});
+ db.prepare("UPDATE quote_requests SET status=?,adminNote=?,updatedAt=CURRENT_TIMESTAMP WHERE id=?").run(status,adminNote,req.params.id);
+ audit(req,req.body?.adminNote===undefined?"quote.status":"quote.note","quote_request",req.params.id,req.body?.adminNote===undefined?"Status changed to "+status:"Internal note updated");
+ res.json({ok:true,status,adminNote});
 });
 
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024,files:1}});
