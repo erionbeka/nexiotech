@@ -11,7 +11,7 @@
     "start": "node server/index.js",
     "admin:create": "node scripts/create-admin.js",
     "dev:all": "concurrently \"npm run dev:server\" \"npm run dev\"",
-    "check": "node --check server/index.js && node --check server/migrations.js && node --check server/session-store.js && node --check scripts/test-session-store.js && node --check scripts/test-db-migrations.js && node --check scripts/create-admin.js && node --check scripts/test-admin-bootstrap.js && node --check scripts/backup.js && node --check src/main.js && node --check src/admin.js && node --check scripts/smoke-test-admin.js && node --check scripts/e2e-storefront-journey.js && node --check scripts/https-test-proxy.js",
+    "check": "node --check server/index.js && node --check server/migrations.js && node --check server/session-store.js && node --check scripts/test-session-store.js && node --check scripts/test-db-migrations.js && node --check scripts/create-admin.js && node --check scripts/test-admin-bootstrap.js && node --check scripts/backup.js && node --check src/compare.js && node --check src/main.js && node --check src/admin.js && node --check scripts/smoke-test-admin.js && node --check scripts/e2e-storefront-journey.js && node --check scripts/https-test-proxy.js",
     "backup": "node scripts/backup.js",
     "test:admin-bootstrap": "node scripts/test-admin-bootstrap.js",
     "test:db-migrations": "node scripts/test-db-migrations.js",

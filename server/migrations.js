@@ -65,6 +65,43 @@ const migrations = [
       `);
     }
   }
+  ,
+  {
+    version: 3,
+    name: "product_specs_availability_terms_and_audit_log",
+    up(db) {
+      const ensureColumn = (table, column, definition) => {
+        const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+        if (!columns.some(item => item.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+      };
+      ensureColumn("products", "specsJson", "TEXT NOT NULL DEFAULT '{}'");
+      ensureColumn("products", "availability", "TEXT NOT NULL DEFAULT 'unknown'");
+      ensureColumn("products", "warrantyText", "TEXT NOT NULL DEFAULT ''");
+      ensureColumn("products", "deliveryText", "TEXT NOT NULL DEFAULT ''");
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS admin_audit_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          adminId INTEGER,
+          adminEmail TEXT NOT NULL,
+          action TEXT NOT NULL,
+          entityType TEXT NOT NULL,
+          entityId TEXT NOT NULL,
+          summary TEXT NOT NULL DEFAULT '',
+          createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS admin_audit_created_idx ON admin_audit_log(createdAt DESC, id DESC);
+      `);
+    }
+  },
+  {
+    version: 4,
+    name: "internal_quote_notes",
+    up(db) {
+      const columns=db.prepare("PRAGMA table_info(quote_requests)").all();
+      if(!columns.some(column=>column.name==="adminNote"))db.exec("ALTER TABLE quote_requests ADD COLUMN adminNote TEXT NOT NULL DEFAULT ''");
+    }
+  }
+
 ];
 
 export function runMigrations(db) {

@@ -35,13 +35,13 @@ runMigrations(db);
 const count = db.prepare("SELECT COUNT(*) AS count FROM products").get().count;
 if (!count) {
  const insert = db.prepare(`INSERT INTO products
- (id,brand,category,sq,en,price,oldPrice,image,label,featured,newArrival,status,stock,descriptionSq,descriptionEn)
- VALUES (@id,@brand,@category,@sq,@en,@price,@oldPrice,@image,@label,@featured,@newArrival,@status,@stock,@descriptionSq,@descriptionEn)`);
+ (id,brand,category,sq,en,price,oldPrice,image,label,featured,newArrival,status,stock,descriptionSq,descriptionEn,specsJson,availability,warrantyText,deliveryText)
+ VALUES (@id,@brand,@category,@sq,@en,@price,@oldPrice,@image,@label,@featured,@newArrival,@status,@stock,@descriptionSq,@descriptionEn,@specsJson,@availability,@warrantyText,@deliveryText)`);
  const seed = db.transaction(rows => rows.forEach(p => insert.run({
   id:p.id, brand:p.brand, category:p.category, sq:p.sq, en:p.en, price:p.price,
   oldPrice:p.oldPrice ?? null, image:p.image, label:p.label ?? "",
   featured:p.featured ? 1 : 0, newArrival:p.newArrival ? 1 : 0,
-  status:"active", stock:0, descriptionSq:"", descriptionEn:""
+  status:"active", stock:0, descriptionSq:"", descriptionEn:"", specsJson:"{}", availability:"unknown", warrantyText:"", deliveryText:""
  })));
  seed(seedProducts);
 }
@@ -106,6 +106,7 @@ const publicProduct = row => row && ({...row, featured:!!row.featured, newArriva
 const allProducts = db.prepare("SELECT * FROM products ORDER BY createdAt DESC, id");
 const activeProducts = db.prepare("SELECT * FROM products WHERE status='active' ORDER BY createdAt DESC, id");
 const findAdmin = db.prepare("SELECT id,email,passwordHash FROM admins WHERE email=?");
+function audit(req,action,entityType,entityId,summary="") { db.prepare("INSERT INTO admin_audit_log(adminId,adminEmail,action,entityType,entityId,summary) VALUES(?,?,?,?,?,?)").run(req.session.adminId||null,req.session.adminEmail||"unknown",action,entityType,String(entityId),String(summary).slice(0,300)); }
 function requireAdmin(req,res,next) {
  if (!req.session.adminId) return res.status(401).json({error:"Authentication required."});
  next();
@@ -128,20 +129,36 @@ function cleanProduct(input) {
  const sq=String(p.sq||"").trim(), en=String(p.en||"").trim();
  const price=Number(p.price), oldPrice=p.oldPrice==null||p.oldPrice===""?null:Number(p.oldPrice);
  const stock=Number(p.stock||0), image=String(p.image||"").trim();
+ const availability=String(p.availability||"unknown"),warrantyText=String(p.warrantyText||"").trim().slice(0,240),deliveryText=String(p.deliveryText||"").trim().slice(0,240);
+ let specs={};try{specs=typeof p.specs==="string"?JSON.parse(p.specs||"{}"):(p.specs||{});}catch{throw new Error("Specifications must be valid JSON.");}
+ if(!specs||Array.isArray(specs)||typeof specs!=="object"||Object.keys(specs).length>30)throw new Error("Specifications must be a JSON object with no more than 30 fields.");
+ for(const [key,value] of Object.entries(specs)){if(!String(key).trim()||key.length>60||(!["string","number","boolean"].includes(typeof value))||String(value).length>180)throw new Error("Each specification needs a short label and a text, number or boolean value.");}
+ if(!["unknown","in_stock","out_of_stock","on_order"].includes(availability))throw new Error("Choose a valid availability status.");
  if (!/^[a-z0-9_-]{2,80}$/.test(id)) throw new Error("SKU must be 2–80 characters using letters, numbers, hyphens or underscores.");
  if (!brand||brand.length>100||!category||category.length>80||!sq||sq.length>160||!en||en.length>160) throw new Error("Complete the required product fields.");
  if (!Number.isFinite(price)||price<0||price>10000000) throw new Error("Enter a valid product price.");
  if (oldPrice!==null&&(!Number.isFinite(oldPrice)||oldPrice<=price)) throw new Error("The old price must be higher than the current price.");
  if (!Number.isInteger(stock)||stock<0||stock>10000000) throw new Error("Enter a valid stock quantity.");
+ if(availability==="in_stock"&&stock<1)throw new Error("An in-stock product must have at least one unit recorded.");
+ if(availability==="out_of_stock"&&stock>0)throw new Error("An out-of-stock product cannot have a positive stock quantity.");
  if (!/^https:\/\//i.test(image) && !/^\/uploads\/[a-zA-Z0-9._-]+$/.test(image)) throw new Error("Use an HTTPS image URL or upload a product image.");
- return {id,brand,category,sq,en,price,oldPrice,image,label:oldPrice?"OFFER":"",featured:p.featured?1:0,newArrival:p.newArrival?1:0,status:p.status==="archived"?"archived":"active",stock,descriptionSq:String(p.descriptionSq||"").slice(0,5000),descriptionEn:String(p.descriptionEn||"").slice(0,5000)};
+ return {id,brand,category,sq,en,price,oldPrice,image,label:oldPrice?"OFFER":"",featured:p.featured?1:0,newArrival:p.newArrival?1:0,status:p.status==="archived"?"archived":"active",stock,descriptionSq:String(p.descriptionSq||"").slice(0,5000),descriptionEn:String(p.descriptionEn||"").slice(0,5000),specsJson:JSON.stringify(specs),availability,warrantyText,deliveryText};
 }
 
+app.get("/sitemap.xml",(req,res)=>{
+ const origin=`${req.protocol}://${req.get("host")}`;
+ const rows=activeProducts.all();
+ const urls=[{loc:origin+"/",lastmod:new Date().toISOString().slice(0,10)}];
+ for(const row of rows)urls.push({loc:origin+"/product/"+encodeURIComponent(row.id),lastmod:String(row.updatedAt||row.createdAt||"").slice(0,10)});
+ for(const category of [...new Set(rows.map(row=>row.category))])urls.push({loc:origin+"/category/"+encodeURIComponent(category)});
+ const xmlEscape=value=>String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[char]));
+ res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(url=>`<url><loc>${xmlEscape(url.loc)}</loc>${url.lastmod? `<lastmod>${xmlEscape(url.lastmod)}</lastmod>`:""}</url>`).join("")}</urlset>`);
+});
 app.get("/api/health", (_req,res)=>{
  const adminCount=db.prepare("SELECT COUNT(*) AS count FROM admins").get().count;
  res.json(production?{ok:true}:{ok:true,diagnostics:{databaseFile:path.join(dataDir,"nexio.sqlite"),adminCount,processId:process.pid}});
 });
-app.get("/api/products", (_req,res)=>res.json(activeProducts.all().map(publicProduct)));
+app.get("/api/products", (_req,res)=>res.json(activeProducts.all().map(row=>({...publicProduct(row),specs:JSON.parse(row.specsJson||"{}")}))));
 app.get("/api/auth/me", (req,res)=>res.json({authenticated:!!req.session.adminId,email:req.session.adminEmail||null,csrfToken:makeCsrf(req)}));
 app.post("/api/auth/login",loginLimiter,async(req,res)=>{
  const email=String(req.body?.email||"").trim().toLowerCase(), password=String(req.body?.password||"");
@@ -158,24 +175,27 @@ app.post("/api/auth/logout",requireAdmin,requireCsrf,(req,res)=>req.session.dest
  if(err)return res.status(500).json({error:"Could not end session."});
  res.json({ok:true});
 }));
-app.get("/api/admin/products",requireAdmin,(_req,res)=>res.json(allProducts.all().map(publicProduct)));
+app.get("/api/admin/products",requireAdmin,(_req,res)=>res.json(allProducts.all().map(row=>({...publicProduct(row),specs:JSON.parse(row.specsJson||"{}")}))));
+app.get("/api/admin/audit-log",requireAdmin,(req,res)=>{const limit=Math.min(100,Math.max(1,Number(req.query.limit)||30));res.json(db.prepare("SELECT id,adminEmail,action,entityType,entityId,summary,createdAt FROM admin_audit_log ORDER BY id DESC LIMIT ?").all(limit));});
 app.post("/api/admin/products",requireAdmin,requireCsrf,(req,res)=>{
  try{
   const p=cleanProduct(req.body);
-  db.prepare(`INSERT INTO products(id,brand,category,sq,en,price,oldPrice,image,label,featured,newArrival,status,stock,descriptionSq,descriptionEn)
-  VALUES(@id,@brand,@category,@sq,@en,@price,@oldPrice,@image,@label,@featured,@newArrival,@status,@stock,@descriptionSq,@descriptionEn)`).run(p);
-  res.status(201).json(publicProduct(db.prepare("SELECT * FROM products WHERE id=?").get(p.id)));
+  db.prepare(`INSERT INTO products(id,brand,category,sq,en,price,oldPrice,image,label,featured,newArrival,status,stock,descriptionSq,descriptionEn,specsJson,availability,warrantyText,deliveryText)
+  VALUES(@id,@brand,@category,@sq,@en,@price,@oldPrice,@image,@label,@featured,@newArrival,@status,@stock,@descriptionSq,@descriptionEn,@specsJson,@availability,@warrantyText,@deliveryText)`).run(p);
+  audit(req,"product.create","product",p.id,`${p.brand} · ${p.sq}`);
+  res.status(201).json({...publicProduct(db.prepare("SELECT * FROM products WHERE id=?").get(p.id)),specs:JSON.parse(p.specsJson)});
  }catch(e){res.status(e.code==="SQLITE_CONSTRAINT_PRIMARYKEY"?409:400).json({error:e.message.includes("UNIQUE")?"That SKU already exists.":e.message});}
 });
 app.put("/api/admin/products/:id",requireAdmin,requireCsrf,async(req,res)=>{
  try{
   const previous = db.prepare("SELECT image FROM products WHERE id=?").get(req.params.id);
   const p=cleanProduct({...req.body,id:req.params.id});
-  const result=db.prepare(`UPDATE products SET brand=@brand,category=@category,sq=@sq,en=@en,price=@price,oldPrice=@oldPrice,image=@image,label=@label,featured=@featured,newArrival=@newArrival,status=@status,stock=@stock,descriptionSq=@descriptionSq,descriptionEn=@descriptionEn,updatedAt=CURRENT_TIMESTAMP WHERE id=@id`).run(p);
+  const result=db.prepare(`UPDATE products SET brand=@brand,category=@category,sq=@sq,en=@en,price=@price,oldPrice=@oldPrice,image=@image,label=@label,featured=@featured,newArrival=@newArrival,status=@status,stock=@stock,descriptionSq=@descriptionSq,descriptionEn=@descriptionEn,specsJson=@specsJson,availability=@availability,warrantyText=@warrantyText,deliveryText=@deliveryText,updatedAt=CURRENT_TIMESTAMP WHERE id=@id`).run(p);
   if(!result.changes)return res.status(404).json({error:"Product not found."});
   const saved = db.prepare("SELECT * FROM products WHERE id=?").get(p.id);
   if (previous?.image && previous.image !== saved.image) await removeUnreferencedUpload(previous.image);
-  res.json(publicProduct(saved));
+  audit(req,"product.update","product",p.id,`${p.brand} · ${p.sq}`);
+  res.json({...publicProduct(saved),specs:JSON.parse(saved.specsJson||"{}")});
  }catch(e){res.status(400).json({error:e.message});}
 });
 app.delete("/api/admin/products/:id",requireAdmin,requireCsrf,async(req,res)=>{
@@ -183,6 +203,7 @@ app.delete("/api/admin/products/:id",requireAdmin,requireCsrf,async(req,res)=>{
  const result=db.prepare("DELETE FROM products WHERE id=?").run(req.params.id);
  if(!result.changes)return res.status(404).json({error:"Product not found."});
  if (existing?.image) await removeUnreferencedUpload(existing.image);
+ audit(req,"product.delete","product",req.params.id,"Product permanently deleted");
  res.json({ok:true});
 });
 
@@ -223,7 +244,7 @@ app.post("/api/quote-requests",quoteLimiter,(req,res)=>{
 app.get("/api/admin/quote-requests",requireAdmin,(req,res)=>{
  const query=String(req.query.q||"").trim().slice(0,120);
  const status=String(req.query.status||"all");
- const allowedStatuses=["new","contacted","confirmed","completed","cancelled"];
+ const allowedStatuses=["new","contacted","confirmed","processing","shipped","completed","cancelled"];
  if(status!=="all"&&!allowedStatuses.includes(status))return res.status(400).json({error:"Invalid request status filter."});
  const limitRaw=Number(req.query.limit??20),offsetRaw=Number(req.query.offset??0);
  if(!Number.isInteger(limitRaw)||limitRaw<1||limitRaw>100||!Number.isInteger(offsetRaw)||offsetRaw<0||offsetRaw>1000000)return res.status(400).json({error:"Invalid pagination values."});
@@ -236,11 +257,14 @@ app.get("/api/admin/quote-requests",requireAdmin,(req,res)=>{
  res.json({items:rows.map(row=>({...row,items:JSON.parse(row.itemsJson)})),total,limit:limitRaw,offset:offsetRaw});
 });
 app.patch("/api/admin/quote-requests/:id",requireAdmin,requireCsrf,(req,res)=>{
- const status=String(req.body?.status||"");
- if(!["new","contacted","confirmed","completed","cancelled"].includes(status))return res.status(400).json({error:"Invalid request status."});
- const result=db.prepare("UPDATE quote_requests SET status=?,updatedAt=CURRENT_TIMESTAMP WHERE id=?").run(status,req.params.id);
- if(!result.changes)return res.status(404).json({error:"Request not found."});
- res.json({ok:true});
+ const current=db.prepare("SELECT status,adminNote FROM quote_requests WHERE id=?").get(req.params.id);
+ if(!current)return res.status(404).json({error:"Request not found."});
+ const status=req.body?.status===undefined?current.status:String(req.body.status);
+ const adminNote=req.body?.adminNote===undefined?current.adminNote:String(req.body.adminNote).trim().slice(0,1500);
+ if(!["new","contacted","confirmed","processing","shipped","completed","cancelled"].includes(status))return res.status(400).json({error:"Invalid request status."});
+ db.prepare("UPDATE quote_requests SET status=?,adminNote=?,updatedAt=CURRENT_TIMESTAMP WHERE id=?").run(status,adminNote,req.params.id);
+ audit(req,req.body?.adminNote===undefined?"quote.status":"quote.note","quote_request",req.params.id,req.body?.adminNote===undefined?"Status changed to "+status:"Internal note updated");
+ res.json({ok:true,status,adminNote});
 });
 
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024,files:1}});

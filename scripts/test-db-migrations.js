@@ -6,10 +6,13 @@ const db = new Database(":memory:");
 const freshDb = new Database(":memory:");
 try {
   runMigrations(freshDb);
-  assert.equal(freshDb.pragma("user_version", { simple: true }), 2);
+  assert.equal(freshDb.pragma("user_version", { simple: true }), 4);
   assert.equal(freshDb.prepare("SELECT COUNT(*) AS count FROM products").get().count, 0);
   assert.ok(freshDb.prepare("PRAGMA table_info(products)").all().some(column => column.name === "updatedAt"));
   assert.ok(freshDb.prepare("PRAGMA table_info(sessions)").all().some(column => column.name === "sid"));
+  for (const column of ["specsJson","availability","warrantyText","deliveryText"]) assert.ok(freshDb.prepare("PRAGMA table_info(products)").all().some(item => item.name === column));
+  assert.ok(freshDb.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='admin_audit_log'").get());
+  assert.ok(freshDb.prepare("PRAGMA table_info(quote_requests)").all().some(column => column.name === "adminNote"));
   freshDb.close();
 
   db.exec(`
@@ -34,21 +37,26 @@ try {
   `);
 
   runMigrations(db);
-  assert.equal(db.pragma("user_version", { simple: true }), 2);
+  assert.equal(db.pragma("user_version", { simple: true }), 4);
   const product = db.prepare("SELECT * FROM products WHERE id='legacy-1'").get();
   assert.equal(product.brand, "Legacy brand");
   assert.equal(product.status, "active");
   assert.equal(product.stock, 0);
   assert.equal(product.descriptionSq, "");
+  assert.equal(product.specsJson, "{}");
+  assert.equal(product.availability, "unknown");
+  assert.equal(product.warrantyText, "");
+  assert.equal(product.deliveryText, "");
   const request = db.prepare("SELECT * FROM quote_requests WHERE id='quote-1'").get();
   assert.equal(request.customerName, "Customer");
   assert.equal(request.status, "new");
   assert.equal(request.note, "");
+  assert.equal(request.adminNote, "");
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM admins").get().count, 1);
   assert.ok(db.prepare("PRAGMA table_info(sessions)").all().some(column => column.name === "sid"));
 
   runMigrations(db);
-  assert.equal(db.pragma("user_version", { simple: true }), 2);
+  assert.equal(db.pragma("user_version", { simple: true }), 4);
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM products").get().count, 1);
   assert.throws(() => {
     db.pragma("user_version = 99");

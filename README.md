@@ -4,9 +4,12 @@ Albanian-first, English-second technology storefront for customers in Kosovo.
 
 ## What works
 
-- Responsive storefront, bilingual SQ/EN interface, product search, category filters, product details and related products.
+- Responsive Albanian/English storefront with search, category/brand/price/availability filters, sorting, product detail pages and related products.
+- Compare up to three products side by side, including the technical specifications currently recorded for each product.
+- Clean `/product/:id` and `/category/:id` routes, route-specific metadata, Product structured data, `/sitemap.xml` and `/robots.txt`.
 - Browser-persisted cart and wishlist.
-- Product catalogue managed through the secured admin workspace at `#/admin`.
+- Product catalogue managed through the secured admin workspace at `#/admin`, with pagination, structured specifications, availability, optional confirmed warranty/delivery text and activity history.
+- Quote inbox with staff-only internal notes and new/contacted/confirmed/processing/shipped/completed/cancelled workflow states.
 - SQLite-backed catalogue, admin sessions, image uploads and quote-request inbox.
 - Customer quote requests are validated server-side, store a product/price/quantity snapshot, and can be tracked in the admin workspace.
 - Docker image and Compose deployment with persistent database/session and uploaded-image volumes.
