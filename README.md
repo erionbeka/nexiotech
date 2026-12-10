@@ -92,6 +92,8 @@ SQLite schema changes are tracked with `PRAGMA user_version` and applied transac
 
 Uploaded images no longer referenced by a product are removed when a product is deleted or its image is replaced. Older orphaned upload files are pruned on the next successful upload after a 24-hour grace period; referenced images are never removed.
 
+The session store now uses the main SQLite database. Existing sessions from the previous separate `sessions.sqlite` store are not carried forward, so administrators will need to sign in again once after this upgrade.
+
 ## Structure
 
 - `src/main.js` — storefront routes, cart, wishlist and quote submission
