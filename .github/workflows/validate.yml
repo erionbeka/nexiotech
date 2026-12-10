@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,17 +19,31 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm install
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Report dependency vulnerabilities
+        run: |
+          npm audit --json > /tmp/nexio-npm-audit.json || true
+          node -e 'const a=require("/tmp/nexio-npm-audit.json"); const items=Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})})); console.log(JSON.stringify({summary:a.metadata?.vulnerabilities,items},null,2))'
+      - name: Fail on known dependency vulnerabilities
+        run: npm audit --audit-level=low
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Test admin bootstrap and password reset
+        run: npm run test:admin-bootstrap
+      - name: Test SQLite schema migrations
+        run: npm run test:db-migrations
+      - name: Test SQLite session store
+        run: npm run test:session-store
       - name: Build production bundle
         run: npm run build
       - name: Build Docker image
         run: docker build -t nexio-tech:ci .
       - name: Smoke-test container health and public catalogue
         run: |
-          docker run -d --name nexio-ci -p 4174:4174 -e NODE_ENV=production -e SESSION_SECRET=ci-test-secret-that-is-at-least-32-characters -e ADMIN_EMAIL=ci@example.com -e ADMIN_PASSWORD=ci-test-password-long-enough-123 nexio-tech:ci
+          docker volume create nexio-ci-data
+          docker volume create nexio-ci-uploads
+          docker run -d --name nexio-ci -p 4174:4174 -v nexio-ci-data:/app/data -v nexio-ci-uploads:/app/public/uploads -e NODE_ENV=production -e SESSION_SECRET=ci-test-secret-that-is-at-least-32-characters -e ADMIN_EMAIL=ci@example.com -e ADMIN_PASSWORD=ci-test-password-long-enough-123 nexio-tech:ci
           for attempt in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:4174/api/health >/dev/null; then break; fi
             sleep 2
@@ -54,6 +71,19 @@ jobs:
           grep -q 'CI quote note' /tmp/nexio-requests.json
           curl -fsS -H "Cookie: nexio.sid=$session_cookie" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"contacted"}' "http://127.0.0.1:4174/api/admin/quote-requests/$request_id"
           node scripts/smoke-test-admin.js
+          docker restart nexio-ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4174/api/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:4174/api/products | grep -q "$product_id"
+          curl -fsS -H "Cookie: nexio.sid=$session_cookie" http://127.0.0.1:4174/api/admin/quote-requests >/tmp/nexio-requests-after-restart.json
+          grep -q "$request_id" /tmp/nexio-requests-after-restart.json
+          grep -q 'CI quote note' /tmp/nexio-requests-after-restart.json
+          curl -fsS -H "Cookie: nexio.sid=$session_cookie" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' -X PATCH -d '{"status":"completed"}' "http://127.0.0.1:4174/api/admin/quote-requests/$request_id"
+          touch .env
+          docker compose config --quiet
+          docker compose config | grep -q 'host_ip: 127.0.0.1'
       - name: Install Playwright and Chromium for browser journey
         run: |
           npm install --no-save --no-package-lock playwright
@@ -78,3 +108,4 @@ jobs:
         run: |
           if [ -f /tmp/nexio-https-proxy.pid ]; then kill "$(cat /tmp/nexio-https-proxy.pid)" || true; fi
           docker rm -f nexio-ci || true
+          docker volume rm nexio-ci-data nexio-ci-uploads || true

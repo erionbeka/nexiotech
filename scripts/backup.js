@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const execFileAsync=promisify(execFile);
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
-const dataDir=path.resolve(process.env.DATA_DIR||path.join(root,"data"));
-const uploadDir=path.resolve(process.env.UPLOAD_DIR||path.join(root,"public","uploads"));
+const dataDir=path.resolve(root,process.env.DATA_DIR||"data");
+const uploadDir=path.resolve(root,process.env.UPLOAD_DIR||path.join("public","uploads"));
 const outputRoot=path.resolve(process.argv[2]||path.join(os.tmpdir(),"nexio-backups"));
 const sourceDb=path.join(dataDir,"nexio.sqlite");
 const timestamp=new Date().toISOString().replace(/[:.]/g,"-");

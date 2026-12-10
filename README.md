@@ -76,9 +76,25 @@ The cart submits a **quote/order enquiry**, not a paid order. It captures custom
 
 Seed products and imagery are illustrative. Verify supplier data, product specifications, prices, availability, business contact details, delivery and return policies before commercial use.
 
+By default, Docker publishes the application only on `127.0.0.1:4174`, so the admin API is not directly exposed to the network and can sit behind a host reverse proxy or Cloudflare Tunnel. Set `NEXIO_BIND_ADDRESS=0.0.0.0` only when you deliberately need direct network access, and restrict that port with your firewall; production still requires HTTPS.
+
 ## Admin account
 
 For local development use `npm run admin:create`. In Docker, bootstrap once with `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` (minimum 14 characters) in `.env`, then remove both values after the first account is created.
+
+## Admin account
+
+For local development, run `npm run admin:create` from the project. The command resolves the database relative to the project root (or the configured `DATA_DIR`), prints the exact database file it changed, and safely updates the password when the email already exists. It can therefore be used both to create the first admin and to recover access to an existing local admin account. Use a unique password of at least 14 characters.
+
+For Docker, bootstrap the first account with `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` (minimum 14 characters) in the container environment. Remove those bootstrap values after the first account is created; do not put production credentials in source control.
+
+## Database migrations
+
+SQLite schema changes are tracked with `PRAGMA user_version` and applied transactionally at server startup. Existing databases are upgraded in place; the migration regression test verifies that legacy product, admin, and quote-request records are preserved. Back up the `data` volume before deploying schema changes.
+
+Uploaded images no longer referenced by a product are removed when a product is deleted or its image is replaced. Older orphaned upload files are pruned on the next successful upload after a 24-hour grace period; referenced images are never removed.
+
+The session store now uses the main SQLite database. Existing sessions from the previous separate `sessions.sqlite` store are not carried forward, so administrators will need to sign in again once after this upgrade.
 
 ## Structure
 

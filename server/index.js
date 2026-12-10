@@ -1,7 +1,6 @@
 import "dotenv/config";
 import express from "express";
 import session from "express-session";
-import SQLiteStoreFactory from "connect-sqlite3";
 import Database from "better-sqlite3";
 import bcrypt from "bcryptjs";
 import helmet from "helmet";
@@ -9,15 +8,17 @@ import rateLimit from "express-rate-limit";
 import multer from "multer";
 import { fileTypeFromBuffer } from "file-type";
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile, readdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { products as seedProducts } from "../src/catalog.js";
+import { runMigrations } from "./migrations.js";
+import { BetterSqliteSessionStore } from "./session-store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
-const dataDir = path.resolve(process.env.DATA_DIR || path.join(root, "data"));
-const uploadDir = path.resolve(process.env.UPLOAD_DIR || path.join(root, "public", "uploads"));
+const dataDir = path.resolve(root, process.env.DATA_DIR || "data");
+const uploadDir = path.resolve(root, process.env.UPLOAD_DIR || path.join("public", "uploads"));
 await mkdir(dataDir, { recursive: true });
 await mkdir(uploadDir, { recursive: true });
 
@@ -30,27 +31,7 @@ if (production && (!sessionSecret || sessionSecret.length < 32)) {
 const db = new Database(path.join(dataDir, "nexio.sqlite"));
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
-db.exec(`
- CREATE TABLE IF NOT EXISTS products (
-  id TEXT PRIMARY KEY, brand TEXT NOT NULL, category TEXT NOT NULL,
-  sq TEXT NOT NULL, en TEXT NOT NULL, price REAL NOT NULL CHECK(price >= 0),
-  oldPrice REAL, image TEXT NOT NULL, label TEXT DEFAULT '', featured INTEGER DEFAULT 0,
-  newArrival INTEGER DEFAULT 0, status TEXT NOT NULL DEFAULT 'active',
-  stock INTEGER NOT NULL DEFAULT 0, descriptionSq TEXT DEFAULT '', descriptionEn TEXT DEFAULT '',
-  createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
- );
- CREATE TABLE IF NOT EXISTS admins (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE,
-  passwordHash TEXT NOT NULL, createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
- );
- CREATE TABLE IF NOT EXISTS quote_requests (
-  id TEXT PRIMARY KEY, customerName TEXT NOT NULL, email TEXT NOT NULL,
-  phone TEXT NOT NULL, city TEXT NOT NULL, note TEXT DEFAULT '',
-  itemsJson TEXT NOT NULL, total REAL NOT NULL,
-  status TEXT NOT NULL DEFAULT 'new',
-  createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
- );
-`);
+runMigrations(db);
 const count = db.prepare("SELECT COUNT(*) AS count FROM products").get().count;
 if (!count) {
  const insert = db.prepare(`INSERT INTO products
@@ -77,6 +58,30 @@ if (!adminCount && process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
  console.info("Created the initial Nexio admin account from environment configuration.");
 }
 
+async function removeUnreferencedUpload(image) {
+ const match = /^\/uploads\/([a-zA-Z0-9._-]+)$/.exec(String(image || ""));
+ if (!match) return;
+ const referenced = db.prepare("SELECT 1 FROM products WHERE image=? LIMIT 1").get(image);
+ if (!referenced) await unlink(path.join(uploadDir, match[1])).catch(error => {
+  if (error.code !== "ENOENT") console.warn("Could not remove an unreferenced product image:", error.message);
+ });
+}
+
+async function pruneExpiredOrphanUploads() {
+ const files = await readdir(uploadDir, { withFileTypes: true });
+ const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+ for (const file of files) {
+  if (!file.isFile() || !/^[a-zA-Z0-9-]+\.(?:jpg|png|webp|avif)$/.test(file.name)) continue;
+  const fullPath = path.join(uploadDir, file.name);
+  const details = await stat(fullPath).catch(() => null);
+  if (!details || details.mtimeMs > cutoff) continue;
+  const image = "/uploads/" + file.name;
+  if (!db.prepare("SELECT 1 FROM products WHERE image=? LIMIT 1").get(image)) {
+   await unlink(fullPath).catch(error => { if (error.code !== "ENOENT") console.warn("Could not prune an orphaned product image:", error.message); });
+  }
+ }
+}
+
 const app = express();
 app.disable("x-powered-by");
 if (production) app.set("trust proxy", 1);
@@ -89,11 +94,10 @@ app.use(helmet({
  crossOriginEmbedderPolicy:false
 }));
 app.use(express.json({ limit:"1mb" }));
-const SQLiteStore = SQLiteStoreFactory(session);
 app.use(session({
  name:"nexio.sid", secret:sessionSecret || "development-only-change-this-secret",
  resave:false, saveUninitialized:false,
- store:new SQLiteStore({ db:"sessions.sqlite", dir:dataDir, concurrentDB:true }),
+ store:new BetterSqliteSessionStore(db),
  cookie:{ httpOnly:true, sameSite:"lax", secure:production, maxAge:8*60*60*1000 }
 }));
 
@@ -133,7 +137,10 @@ function cleanProduct(input) {
  return {id,brand,category,sq,en,price,oldPrice,image,label:oldPrice?"OFFER":"",featured:p.featured?1:0,newArrival:p.newArrival?1:0,status:p.status==="archived"?"archived":"active",stock,descriptionSq:String(p.descriptionSq||"").slice(0,5000),descriptionEn:String(p.descriptionEn||"").slice(0,5000)};
 }
 
-app.get("/api/health", (_req,res)=>res.json({ok:true}));
+app.get("/api/health", (_req,res)=>{
+ const adminCount=db.prepare("SELECT COUNT(*) AS count FROM admins").get().count;
+ res.json(production?{ok:true}:{ok:true,diagnostics:{databaseFile:path.join(dataDir,"nexio.sqlite"),adminCount,processId:process.pid}});
+});
 app.get("/api/products", (_req,res)=>res.json(activeProducts.all().map(publicProduct)));
 app.get("/api/auth/me", (req,res)=>res.json({authenticated:!!req.session.adminId,email:req.session.adminEmail||null,csrfToken:makeCsrf(req)}));
 app.post("/api/auth/login",loginLimiter,async(req,res)=>{
@@ -160,17 +167,22 @@ app.post("/api/admin/products",requireAdmin,requireCsrf,(req,res)=>{
   res.status(201).json(publicProduct(db.prepare("SELECT * FROM products WHERE id=?").get(p.id)));
  }catch(e){res.status(e.code==="SQLITE_CONSTRAINT_PRIMARYKEY"?409:400).json({error:e.message.includes("UNIQUE")?"That SKU already exists.":e.message});}
 });
-app.put("/api/admin/products/:id",requireAdmin,requireCsrf,(req,res)=>{
+app.put("/api/admin/products/:id",requireAdmin,requireCsrf,async(req,res)=>{
  try{
+  const previous = db.prepare("SELECT image FROM products WHERE id=?").get(req.params.id);
   const p=cleanProduct({...req.body,id:req.params.id});
   const result=db.prepare(`UPDATE products SET brand=@brand,category=@category,sq=@sq,en=@en,price=@price,oldPrice=@oldPrice,image=@image,label=@label,featured=@featured,newArrival=@newArrival,status=@status,stock=@stock,descriptionSq=@descriptionSq,descriptionEn=@descriptionEn,updatedAt=CURRENT_TIMESTAMP WHERE id=@id`).run(p);
   if(!result.changes)return res.status(404).json({error:"Product not found."});
-  res.json(publicProduct(db.prepare("SELECT * FROM products WHERE id=?").get(p.id)));
+  const saved = db.prepare("SELECT * FROM products WHERE id=?").get(p.id);
+  if (previous?.image && previous.image !== saved.image) await removeUnreferencedUpload(previous.image);
+  res.json(publicProduct(saved));
  }catch(e){res.status(400).json({error:e.message});}
 });
-app.delete("/api/admin/products/:id",requireAdmin,requireCsrf,(req,res)=>{
+app.delete("/api/admin/products/:id",requireAdmin,requireCsrf,async(req,res)=>{
+ const existing = db.prepare("SELECT image FROM products WHERE id=?").get(req.params.id);
  const result=db.prepare("DELETE FROM products WHERE id=?").run(req.params.id);
  if(!result.changes)return res.status(404).json({error:"Product not found."});
+ if (existing?.image) await removeUnreferencedUpload(existing.image);
  res.json({ok:true});
 });
 
@@ -238,6 +250,7 @@ app.post("/api/admin/uploads",requireAdmin,requireCsrf,upload.single("image"),as
   const type=await fileTypeFromBuffer(req.file.buffer);
   const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
   if(!type||!allowed[type.mime])return res.status(415).json({error:"Only JPEG, PNG, WebP and AVIF images are allowed."});
+  await pruneExpiredOrphanUploads();
   const name=`${randomUUID()}.${allowed[type.mime]}`;
   await writeFile(path.join(uploadDir,name),req.file.buffer,{flag:"wx",mode:0o644});
   res.status(201).json({url:`/uploads/${name}`});

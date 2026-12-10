@@ -14,7 +14,7 @@ services:
       DATA_DIR: /app/data
       UPLOAD_DIR: /app/public/uploads
     ports:
-      - "${NEXIO_PORT:-4174}:4174"
+      - "${NEXIO_BIND_ADDRESS:-127.0.0.1}:${NEXIO_PORT:-4174}:4174"
     volumes:
       - nexio-data:/app/data
       - nexio-uploads:/app/public/uploads
