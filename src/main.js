@@ -235,6 +235,7 @@ function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="admin-request-note"){
   const row=state.adminRequests.find(item=>item.id===id);
   const note=window.prompt(state.lang==="sq"?"Shënim i brendshëm (vetëm për ekipin):":"Internal note (staff only):",row?.adminNote||"");
+  console.info("[admin note] prompt result", {id, accepted:note!==null, length:note?.length});
   if(note!==null){
    void apiRequest("/api/admin/quote-requests/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({adminNote:note})})
     .then(async result=>{if(row)row.adminNote=result.adminNote;state.adminAuditLogs=await apiRequest("/api/admin/audit-log?limit=30");await loadAdminRequests();renderAdmin();toast(state.lang==="sq"?"Shënimi u ruajt.":"Internal note saved.")})
