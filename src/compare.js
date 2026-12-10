@@ -102,7 +102,7 @@ async function openComparison() {
       ${item.oldPrice ? `<del>${escapeHtml(item.oldPrice)}</del>` : ""}
       <a href="/product/${encodeURIComponent(item.id)}" class="nexio-compare-view">${text("Shiko produktin", "View product")} ↗</a>
       <dl class="nexio-compare-specs">${Object.entries(item.specs || {}).map(([key,value]) => `<div><dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
-      <small class="nexio-compare-availability">${text("Disponueshmëria", "Availability")}: ${escapeHtml(item.availability || "unknown")}</small>
+      <small class="nexio-compare-availability">${text("Disponueshmëria", "Availability")}: ${text(({in_stock:"Në stok",out_of_stock:"Jashtë stokut",on_order:"Me porosi",unknown:"E pakonfirmuar"})[item.availability||"unknown"],({in_stock:"In stock",out_of_stock:"Out of stock",on_order:"Available to order",unknown:"Unconfirmed"})[item.availability||"unknown"])}</small>
       <button type="button" data-compare-remove="${escapeHtml(item.id)}">${text("Hiq", "Remove")} ×</button>
     </article>`).join("");
   overlay.innerHTML = `
