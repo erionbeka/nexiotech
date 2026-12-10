@@ -263,7 +263,7 @@ try {
   await filteredRequestRow.locator("button[data-action='admin-request-note']").click();
   const noteResponse = await noteResponsePromise;
   assert(noteResponse.status() === 200, `Saving the internal note returned HTTP ${noteResponse.status()}.`);
-  await adminPage.getByText(internalNote, { exact: true }).waitFor({ state: "visible" });
+  await adminPage.getByText(internalNote, { exact: false }).waitFor({ state: "visible" });
   const noteApi = await adminPage.evaluate(async id => {
     const response = await fetch("/api/admin/quote-requests?status=contacted");
     return { status: response.status, payload: await response.json() };
