@@ -233,6 +233,9 @@ try {
   const editForm = adminPage.locator("#admin-product-form");
   await editForm.locator('input[name="en"]').fill("QA Product Updated");
   await editForm.locator('input[name="price"]').fill("44.50");
+  const editFormValidity = await editForm.evaluate(form => ({ valid: form.checkValidity(), image: form.elements.namedItem("image").value }));
+  assert(editFormValidity.valid, "Existing uploaded image path invalidated the edit form: " + JSON.stringify(editFormValidity));
+  assert(editFormValidity.image.startsWith("/uploads/"), "The edit form did not retain the uploaded image path.");
   const updatePromise = adminPage.waitForResponse(response =>
     response.url().endsWith("/api/admin/products/" + qaSku) && response.request().method() === "PUT"
   );
