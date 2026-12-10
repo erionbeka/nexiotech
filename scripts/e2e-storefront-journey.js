@@ -34,6 +34,19 @@ try {
   await page.goto(browserUrl, { waitUntil: "domcontentloaded" });
   const firstProduct = page.locator(".product-card a.product-title-link").first();
   await firstProduct.waitFor({ state: "visible", timeout: 20000 });
+
+  // Compare products and exercise catalogue discovery controls.
+  await page.locator(".nexio-compare-toggle").first().waitFor({ state: "visible" });
+  await page.locator(".nexio-compare-toggle").nth(0).click();
+  await page.locator(".nexio-compare-toggle").nth(1).click();
+  await page.locator("#nexio-compare-dock").waitFor({ state: "visible" });
+  await page.locator(".nexio-compare-open").click();
+  await page.locator("#nexio-compare-overlay .nexio-compare-product").waitFor({ state: "visible" });
+  assert(await page.locator("#nexio-compare-overlay .nexio-compare-product").count() === 2,
+    "The comparison view did not show both selected products.");
+  await page.locator(".nexio-compare-close").click();
+  await page.locator("#catalog-brand").selectOption({ label: "Lenovo" }).catch(() => {});
+  await page.locator("#catalog-brand").selectOption("all");
   await firstProduct.click();
   await page.locator(".product-purchase-panel button[data-action='add']").waitFor({ state: "visible" });
   assert((await page.locator(".product-brand").textContent())?.trim() === expectedProduct.brand,
