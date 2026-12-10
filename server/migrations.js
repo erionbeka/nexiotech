@@ -92,6 +92,14 @@ const migrations = [
         CREATE INDEX IF NOT EXISTS admin_audit_created_idx ON admin_audit_log(createdAt DESC, id DESC);
       `);
     }
+  },
+  {
+    version: 4,
+    name: "internal_quote_notes",
+    up(db) {
+      const columns=db.prepare("PRAGMA table_info(quote_requests)").all();
+      if(!columns.some(column=>column.name==="adminNote"))db.exec("ALTER TABLE quote_requests ADD COLUMN adminNote TEXT NOT NULL DEFAULT ''");
+    }
   }
 
 ];
