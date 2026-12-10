@@ -34,6 +34,12 @@ try {
   await page.goto(browserUrl, { waitUntil: "domcontentloaded" });
   const firstProduct = page.locator(".product-card a.product-title-link").first();
   await firstProduct.waitFor({ state: "visible", timeout: 20000 });
+  // The app initially paints its local fallback catalogue, then replaces it with the
+  // persisted API catalogue asynchronously. Do not run filter assertions against that fallback.
+  await page.waitForFunction(expectedId => {
+    const link = document.querySelector("#products .all-products-grid .product-card a.product-title-link");
+    return link?.getAttribute("href") === "/product/" + encodeURIComponent(expectedId);
+  }, expectedProduct.id, { timeout: 20000 });
 
   // Comparison: add three distinct catalogue products, enforce the three-item cap,
   // remove one item, then clear the comparison completely.
