@@ -18,6 +18,10 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm ci
+      - name: Report dependency vulnerabilities
+        run: |
+          npm audit --json > /tmp/nexio-npm-audit.json || true
+          node -e 'const a=require("/tmp/nexio-npm-audit.json"); const items=Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})})); console.log(JSON.stringify({summary:a.metadata?.vulnerabilities,items},null,2))'
       - name: Check JavaScript syntax
         run: npm run check
       - name: Test admin bootstrap and password reset
