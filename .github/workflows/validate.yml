@@ -29,8 +29,8 @@ jobs:
       - name: Smoke-test container health and public catalogue
         run: |
           docker volume create nexio-ci-data
-docker volume create nexio-ci-uploads
-docker run -d --name nexio-ci -p 4174:4174 -v nexio-ci-data:/app/data -v nexio-ci-uploads:/app/public/uploads -e NODE_ENV=production -e SESSION_SECRET=ci-test-secret-that-is-at-least-32-characters -e ADMIN_EMAIL=ci@example.com -e ADMIN_PASSWORD=ci-test-password-long-enough-123 nexio-tech:ci
+          docker volume create nexio-ci-uploads
+          docker run -d --name nexio-ci -p 4174:4174 -v nexio-ci-data:/app/data -v nexio-ci-uploads:/app/public/uploads -e NODE_ENV=production -e SESSION_SECRET=ci-test-secret-that-is-at-least-32-characters -e ADMIN_EMAIL=ci@example.com -e ADMIN_PASSWORD=ci-test-password-long-enough-123 nexio-tech:ci
           for attempt in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:4174/api/health >/dev/null; then break; fi
             sleep 2
@@ -94,3 +94,4 @@ docker run -d --name nexio-ci -p 4174:4174 -v nexio-ci-data:/app/data -v nexio-c
         run: |
           if [ -f /tmp/nexio-https-proxy.pid ]; then kill "$(cat /tmp/nexio-https-proxy.pid)" || true; fi
           docker rm -f nexio-ci || true
+          docker volume rm nexio-ci-data nexio-ci-uploads || true
