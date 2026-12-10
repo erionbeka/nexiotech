@@ -16,6 +16,10 @@ const migrations = [
           id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE,
           passwordHash TEXT NOT NULL, createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS sessions (
+          sid TEXT PRIMARY KEY, expired INTEGER, sess TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS sessions_expired_idx ON sessions(expired);
         CREATE TABLE IF NOT EXISTS quote_requests (
           id TEXT PRIMARY KEY, customerName TEXT NOT NULL, email TEXT NOT NULL,
           phone TEXT NOT NULL, city TEXT NOT NULL, note TEXT DEFAULT '',
