@@ -38,14 +38,14 @@ const migrations = [
         ["oldPrice", "REAL"], ["label", "TEXT DEFAULT ''"], ["featured", "INTEGER DEFAULT 0"],
         ["newArrival", "INTEGER DEFAULT 0"], ["status", "TEXT NOT NULL DEFAULT 'active'"],
         ["stock", "INTEGER NOT NULL DEFAULT 0"], ["descriptionSq", "TEXT DEFAULT ''"],
-        ["descriptionEn", "TEXT DEFAULT ''"], ["createdAt", "TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP"],
-        ["updatedAt", "TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP"]
+        ["descriptionEn", "TEXT DEFAULT ''"], ["createdAt", "TEXT NOT NULL DEFAULT ''"],
+        ["updatedAt", "TEXT NOT NULL DEFAULT ''"]
       ]) ensureColumn("products", column, definition);
 
       for (const [column, definition] of [
         ["note", "TEXT DEFAULT ''"], ["status", "TEXT NOT NULL DEFAULT 'new'"],
-        ["createdAt", "TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP"],
-        ["updatedAt", "TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP"]
+        ["createdAt", "TEXT NOT NULL DEFAULT ''"],
+        ["updatedAt", "TEXT NOT NULL DEFAULT ''"]
       ]) ensureColumn("quote_requests", column, definition);
     }
   }
