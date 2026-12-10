@@ -6,9 +6,6 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,28 +16,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Regenerate lockfile for the updated dependency graph
-        run: npm install --package-lock-only --ignore-scripts
-      - name: Commit updated npm lockfile
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          cp package-lock.json /tmp/nexio-package-lock.json
-          git fetch origin "${GITHUB_HEAD_REF}"
-          git checkout -B "${GITHUB_HEAD_REF}" FETCH_HEAD
-          cp /tmp/nexio-package-lock.json package-lock.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: remove vulnerable sqlite3 dependency tree"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
       - name: Install locked dependencies
         run: npm ci
       - name: Report dependency vulnerabilities
         run: |
           npm audit --json > /tmp/nexio-npm-audit.json || true
           node -e 'const a=require("/tmp/nexio-npm-audit.json"); const items=Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})})); console.log(JSON.stringify({summary:a.metadata?.vulnerabilities,items},null,2))'
+      - name: Fail on known dependency vulnerabilities
+        run: npm audit --audit-level=low
       - name: Check JavaScript syntax
         run: npm run check
       - name: Test admin bootstrap and password reset
