@@ -212,6 +212,7 @@ function addToCart(id){const item=state.cart.find(x=>x.id===id);if(item){if(item
 function handleAction(button){const {action,id,lang,delta}=button.dataset;
  if(action==="language"){state.lang=lang;render()}
  if(action==="admin-new"){state.adminEdit=null;render()}
+ if(action==="admin-product-save"){const form=app.querySelector("#admin-product-form");if(form?.reportValidity())void handleAdminProductSubmit({target:form,preventDefault(){}})}
  if(action==="admin-cancel"){state.adminEdit=null;render()}
  if(action==="admin-edit"){state.adminEdit=id;render()}
  if(action==="admin-toggle-status"){
