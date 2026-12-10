@@ -47,6 +47,10 @@ const migrations = [
         ["createdAt", "TEXT NOT NULL DEFAULT ''"],
         ["updatedAt", "TEXT NOT NULL DEFAULT ''"]
       ]) ensureColumn("quote_requests", column, definition);
+      db.exec("UPDATE products SET createdAt = CURRENT_TIMESTAMP WHERE createdAt IS NULL OR createdAt = ''");
+      db.exec("UPDATE products SET updatedAt = createdAt WHERE updatedAt IS NULL OR updatedAt = ''");
+      db.exec("UPDATE quote_requests SET createdAt = CURRENT_TIMESTAMP WHERE createdAt IS NULL OR createdAt = ''");
+      db.exec("UPDATE quote_requests SET updatedAt = createdAt WHERE updatedAt IS NULL OR updatedAt = ''");
     }
   }
 ];
