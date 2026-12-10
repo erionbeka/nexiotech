@@ -276,6 +276,8 @@ try {
   assert(deleteResponse.status() === 200, `Product deletion returned HTTP ${deleteResponse.status()}.`);
   publicProducts = await adminPage.evaluate(async () => (await fetch("/api/products")).json());
   assert(!publicProducts.some(product => product.id === qaSku), "A deleted product remained in the public catalogue.");
+  const removedImageResponse = await adminPage.request.get(browserUrl + createdProduct.image);
+  assert(removedImageResponse.status() === 404, "Deleting the last product reference did not remove its uploaded image.");
 
   await adminPage.locator("button[data-action='admin-logout']").click();
   await adminPage.locator("#admin-login-form").waitFor({ state: "visible", timeout: 10000 });
