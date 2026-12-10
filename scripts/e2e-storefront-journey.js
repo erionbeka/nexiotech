@@ -109,8 +109,11 @@ try {
   assert(Math.abs(sortedPriceValue - expectedLowestPrice) < 0.02,
     `Price ascending sort showed ${sortedPriceValue}; expected ${expectedLowestPrice} first.`);
   await page.locator("#catalog-sort").selectOption("featured");
+  const productPath = new URL(firstProductHref, browserUrl).pathname;
+  const productNavigation = page.waitForURL(url => url.pathname === productPath, { timeout: 10000 });
   await firstProduct.click();
-  await page.locator(".product-purchase-panel button[data-action='add']").waitFor({ state: "visible" });
+  await productNavigation;
+  await page.locator(".product-purchase-panel button[data-action='add']").waitFor({ state: "visible", timeout: 10000 });
   assert((await page.locator(".product-brand").textContent())?.trim() === expectedProduct.brand,
     "The product page did not open the expected catalogue item.");
   const canonicalUrl = await page.locator('link[rel="canonical"]').getAttribute("href");
