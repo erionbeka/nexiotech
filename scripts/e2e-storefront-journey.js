@@ -176,6 +176,10 @@ try {
   await productForm.locator('select[name="category"]').selectOption({ index: 0 });
   await productForm.locator('textarea[name="descriptionSq"]').fill("Përshkrim testues në shqip.");
   await productForm.locator('textarea[name="descriptionEn"]').fill("QA description in English.");
+  await productForm.locator('textarea[name="specs"]').fill(JSON.stringify({ Processor: "QA Core i7", RAM: "16 GB", Storage: "512 GB SSD" }, null, 2));
+  await productForm.locator('select[name="availability"]').selectOption("in_stock");
+  await productForm.locator('input[name="warrantyText"]').fill("QA warranty wording");
+  await productForm.locator('input[name="deliveryText"]').fill("QA delivery wording");
   await productForm.locator('input[name="featured"]').check();
   await productForm.locator('input[name="newArrival"]').check();
 
