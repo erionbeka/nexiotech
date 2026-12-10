@@ -76,6 +76,8 @@ The cart submits a **quote/order enquiry**, not a paid order. It captures custom
 
 Seed products and imagery are illustrative. Verify supplier data, product specifications, prices, availability, business contact details, delivery and return policies before commercial use.
 
+By default, Docker publishes the application only on `127.0.0.1:4174`, so the admin API is not directly exposed to the network and can sit behind a host reverse proxy or Cloudflare Tunnel. Set `NEXIO_BIND_ADDRESS=0.0.0.0` only when you deliberately need direct network access, and restrict that port with your firewall; production still requires HTTPS.
+
 ## Admin account
 
 For local development use `npm run admin:create`. In Docker, bootstrap once with `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` (minimum 14 characters) in `.env`, then remove both values after the first account is created.
