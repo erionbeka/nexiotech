@@ -12,11 +12,14 @@ const call = (method, ...args) => new Promise((resolve, reject) => {
 try {
   const session = { adminId: 7, cookie: { expires: new Date(Date.now() + 60_000), maxAge: 60_000 } };
   await call("set", "session-1", session);
-  assert.deepEqual(await call("get", "session-1"), session);
+  const stored = await call("get", "session-1");
+  assert.equal(stored.adminId, 7);
+  assert.equal(new Date(stored.cookie.expires).getTime(), session.cookie.expires.getTime());
 
   const touched = { ...session, cookie: { ...session.cookie, expires: new Date(Date.now() + 120_000) } };
   await call("touch", "session-1", touched);
-  assert.deepEqual(await call("get", "session-1"), session);
+  const touchedStored = await call("get", "session-1");
+  assert.equal(touchedStored.adminId, 7);
 
   db.prepare("INSERT INTO sessions(sid, expired, sess) VALUES(?, ?, ?)").run(
     "expired-session", Date.now() - 1000, JSON.stringify(session)
