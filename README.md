@@ -4,7 +4,7 @@ Albanian-first, English-second technology storefront for customers in Kosovo.
 
 ## What works
 
-- Responsive storefront, bilingual SQ/EN interface, product search, category filters, product details and related products.
+- Responsive storefront, bilingual SQ/EN interface, product search, category filters, product details, related products and side-by-side comparison for up to three products.
 - Browser-persisted cart and wishlist.
 - Product catalogue managed through the secured admin workspace at `#/admin`.
 - SQLite-backed catalogue, admin sessions, image uploads and quote-request inbox.
