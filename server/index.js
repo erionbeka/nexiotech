@@ -1,7 +1,6 @@
 import "dotenv/config";
 import express from "express";
 import session from "express-session";
-import SQLiteStoreFactory from "connect-sqlite3";
 import Database from "better-sqlite3";
 import bcrypt from "bcryptjs";
 import helmet from "helmet";
@@ -14,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { products as seedProducts } from "../src/catalog.js";
 import { runMigrations } from "./migrations.js";
+import { BetterSqliteSessionStore } from "./session-store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -94,11 +94,10 @@ app.use(helmet({
  crossOriginEmbedderPolicy:false
 }));
 app.use(express.json({ limit:"1mb" }));
-const SQLiteStore = SQLiteStoreFactory(session);
 app.use(session({
  name:"nexio.sid", secret:sessionSecret || "development-only-change-this-secret",
  resave:false, saveUninitialized:false,
- store:new SQLiteStore({ db:"sessions.sqlite", dir:dataDir, concurrentDB:true }),
+ store:new BetterSqliteSessionStore(db),
  cookie:{ httpOnly:true, sameSite:"lax", secure:production, maxAge:8*60*60*1000 }
 }));
 
