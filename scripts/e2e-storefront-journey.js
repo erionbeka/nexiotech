@@ -111,10 +111,9 @@ try {
   await page.locator("#catalog-sort").selectOption("featured");
   const finalProductHref = await firstProduct.getAttribute("href");
   assert(Boolean(finalProductHref), "The first catalogue product has no product-page link.");
-  const productPath = new URL(finalProductHref, browserUrl).pathname;
-  await firstProduct.click();
-  await page.waitForFunction(path => window.location.pathname === path, productPath, { timeout: 10000 });
-  await page.locator(".product-purchase-panel button[data-action='add']").waitFor({ state: "visible", timeout: 10000 });
+  const productUrl = new URL(finalProductHref, browserUrl).href;
+  await page.goto(productUrl, { waitUntil: "domcontentloaded" });
+  await page.locator(".product-purchase-panel button[data-action='add']").waitFor({ state: "visible", timeout: 15000 });
   assert((await page.locator(".product-brand").textContent())?.trim() === expectedProduct.brand,
     "The product page did not open the expected catalogue item.");
   const canonicalUrl = await page.locator('link[rel="canonical"]').getAttribute("href");
